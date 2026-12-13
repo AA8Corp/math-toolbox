@@ -3,14 +3,13 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// `base` comes from VITE_BASE so GitHub Pages (served at /math-toolbox/)
+// and local dev (served at /) share one config. CI sets VITE_BASE.
+const base = process.env.VITE_BASE ?? '/'
+
 // https://vite.dev/config/
-//
-// `base` is configurable via the VITE_BASE environment variable so that
-// GitHub Pages (which serves this project at /math-toolbox/) and a
-// future custom domain (which serves from /) can share one config.
-// `npm run dev` keeps `/` automatically.
 export default defineConfig({
-  base: process.env.VITE_BASE ?? '/',
+  base,
   plugins: [
     react(),
     tailwindcss(),
@@ -19,20 +18,20 @@ export default defineConfig({
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Math Toolbox',
-        short_name: 'MathToolbox',
-        description:
-          'Offline-first interactive math manipulatives for 6th grade — a companion to the AA8 Critical Thinking workbook.',
+        short_name: 'Math Toolbox',
+        description: 'Offline math tools for 6th grade, from AA8 Corporation.',
         theme_color: '#7c3aed',
         background_color: '#ffffff',
         display: 'standalone',
-        start_url: '/',
-        scope: '/',
+        // start_url and scope are omitted on purpose. vite-plugin-pwa
+        // fills them from `base`, so /math-toolbox/ on Pages and / in
+        // local dev both get a matching service worker scope.
         icons: [
           {
             src: 'favicon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
-            purpose: 'any maskable',
+            purpose: 'any',
           },
         ],
       },
@@ -40,8 +39,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
       },
       devOptions: {
-        // Don't register the SW in dev — it confuses HMR and wastes CPU.
-        // We verify PWA behavior against `npm run preview` and in CI.
+        // Don't register the service worker in dev. It fights HMR.
+        // PWA behavior is checked against `npm run preview` and the Pages build.
         enabled: false,
       },
     }),

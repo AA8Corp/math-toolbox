@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in Math Toolbox is broken or confusing.
+title: 'Bug: '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Please do not include a student's full name, school id, or other private information.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool
+      options:
+        - Two-Color Counter Mat
+        - Interactive Number Line
+        - Fraction Bar Lab
+        - Home page or install
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Chromebook, Chrome 131
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: A short numbered list is enough.
+      placeholder: |
+        1. Open the number line.
+        2. Set the jump size to 3.
+        3. Jump right.

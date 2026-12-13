@@ -1,117 +1,110 @@
 # Math Toolbox
 
-Offline-first interactive math manipulatives for 6th grade — a digital
-companion to the AA8 _Critical Thinking for Upper Elementary_ workbook,
-so a student can complete every session in the book without ever
-buying a physical manipulative.
+Free, offline math tools for 6th grade. Math Toolbox is the digital companion to AA8 Corporation's _Critical Thinking for Upper Elementary_ workbook. A student can use the tools in a browser, on a phone or a Chromebook, without buying physical manipulatives. After the first visit, the tools keep working with no internet.
 
-- **Target user:** 6th-grade student working the AA8 workbook, with an
-  instructor or parent reviewing the journal.
-- **Scope (v1):** 11 tools, 12 sessions, works offline, keyboard- and
-  screen-reader-accessible, installs as a PWA.
-- **Architecture doc:** see `Math_Toolbox_Architecture.md` in the
-  parent project folder — it is the source of truth for scope,
-  contracts, and phase exit criteria.
+## Who it is for
 
-## Status
+- 6th graders working through the AA8 workbook
+- Instructors and parents looking at the same tools with a student
+- Contributors who want to build free math tools for the Kerr-Tar region, and for anyone else who needs them
 
-**Phase 0 — Scaffold.** The app boots, renders a placeholder home page,
-installs as a PWA, and has the full tooling chain wired up (typecheck,
-lint, format, unit, e2e, build). No tools are implemented yet; Phase 1a
-begins with the Two-Color Counter Mat.
+## Live demo
 
-## Quick start
+<https://aa8corp.github.io/math-toolbox/>
+
+The site is published by GitHub Pages from the `main` branch. The repository is already set to build Pages with GitHub Actions. No deploy has succeeded yet, so that URL shows GitHub's "Site not found" page until the first green deploy. If a later deploy fails with "Ensure GitHub Pages has been enabled", open Settings, Pages, and set Source to GitHub Actions, then re-run the workflow.
+
+## Tools in version 0.1
+
+| Tool                                                                                  | What a student can do                                                                                                                       |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Two-Color Counter Mat](https://aa8corp.github.io/math-toolbox/#/tools/counters)      | Add yellow +1 counters and red −1 counters. A yellow and a red make a zero pair. The value updates as you work.                             |
+| [Interactive Number Line](https://aa8corp.github.io/math-toolbox/#/tools/number-line) | Pick a point from −10 to 10, choose a jump size, and add or subtract. The equation shows each jump.                                         |
+| [Fraction Bar Lab](https://aa8corp.github.io/math-toolbox/#/tools/fraction-bars)      | Shade two bars of the same length, see the simplified fraction, and read whether one bar is less than, equal to, or greater than the other. |
+
+Later versions add the rest of the workbook set: snap cubes, algebra tiles, a coordinate plane, a ratio table, a geoboard, a net folder, dice and a spinner, and a ruler and protractor. Their ids are already reserved in `src/types/index.ts` so a printed QR code can keep the same link.
+
+## Run it locally
+
+You need Node.js 22 or newer.
 
 ```bash
 git clone https://github.com/AA8Corp/math-toolbox.git
 cd math-toolbox
 npm install
-npx playwright install chromium   # one-time, ~290 MB
+npx playwright install chromium   # one time, for end-to-end tests
 npm run dev                       # http://localhost:5173
 ```
 
-## npm scripts
+`npm run verify` runs the typecheck, lint, format check, unit tests, and production build. `npm run e2e` runs Playwright.
 
-| Script                 | What it does                                                      |
-| ---------------------- | ----------------------------------------------------------------- |
-| `npm run dev`          | Vite dev server with HMR on :5173.                                |
-| `npm run build`        | Typecheck + production build to `dist/`.                          |
-| `npm run preview`      | Serve the production build locally.                               |
-| `npm run typecheck`    | `tsc -b --noEmit` across all tsconfig projects.                   |
-| `npm run lint`         | ESLint.                                                           |
-| `npm run lint:fix`     | ESLint with `--fix`.                                              |
-| `npm run format`       | Prettier, write mode.                                             |
-| `npm run format:check` | Prettier, check mode (used in CI).                                |
-| `npm run test`         | Vitest, one-shot.                                                 |
-| `npm run test:watch`   | Vitest, watch mode.                                               |
-| `npm run test:ui`      | Vitest UI.                                                        |
-| `npm run e2e`          | Playwright, one-shot (starts dev server).                         |
-| `npm run e2e:ui`       | Playwright UI.                                                    |
-| `npm run verify`       | Full local smoke: typecheck + lint + format:check + unit + build. |
+| Script                 | What it does                                          |
+| ---------------------- | ----------------------------------------------------- |
+| `npm run dev`          | Vite dev server with hot reload on port 5173.         |
+| `npm run build`        | Typecheck and production build to `dist/`.            |
+| `npm run preview`      | Serve the production build locally.                   |
+| `npm run typecheck`    | `tsc -b --noEmit` across the TypeScript projects.     |
+| `npm run lint`         | ESLint.                                               |
+| `npm run format`       | Prettier, write mode.                                 |
+| `npm run format:check` | Prettier, check mode (used in CI).                    |
+| `npm run test`         | Vitest, one shot.                                     |
+| `npm run test:watch`   | Vitest, watch mode.                                   |
+| `npm run e2e`          | Playwright. It starts the dev server.                 |
+| `npm run verify`       | Typecheck, lint, format check, unit tests, and build. |
+
+GitHub Actions sets `VITE_BASE=/math-toolbox/` so asset URLs match the Pages subpath. Local dev leaves that unset and serves from `/`.
+
+## How to contribute
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the tool id rules, and the accessibility bar. The community standard is the [Contributor Covenant](CODE_OF_CONDUCT.md).
+
+Issues use templates for bugs, features, and new tool ideas. Pull requests use the checklist in `.github/PULL_REQUEST_TEMPLATE.md`.
+
+## About AA8
+
+AA8 Corporation is a 501(c)(3) STEM education nonprofit in Oxford, North Carolina. It serves youth in the Kerr-Tar and Granville County region. Math Toolbox is an MIT-licensed project from AA8, so a student can work the workbook sessions without buying a physical manipulative.
 
 ## Project layout
-
-Mirrors §7.2 of the architecture doc (some directories arrive in
-later phases):
 
 ```
 math-toolbox/
 ├─ e2e/                     # Playwright specs
-├─ public/                  # Static assets, PWA icons
+├─ public/                  # Static assets, including the favicon
 ├─ src/
-│  ├─ main.tsx              # React entry
-│  ├─ App.tsx               # Placeholder home page (Phase 0)
-│  ├─ index.css             # Tailwind v4 + @theme tokens
-│  ├─ routes/               # Phase 2+
-│  ├─ tools/                # Phase 1+ (one folder per tool)
+│  ├─ main.tsx              # React entry (hash router)
+│  ├─ App.tsx               # App shell and routes
+│  ├─ pages/                # Home, tool page, not found
+│  ├─ tools/                # One folder per tool
+│  ├─ common/               # Shared math helpers and colors
 │  ├─ session/
-│  │  ├─ sessions.json      # Single source of truth for workbook content
-│  │  └─ printed-ids.json   # Frozen-ID lockfile (§7.4.1)
-│  ├─ journal/              # Phase 2 (Dexie-backed journal)
-│  ├─ common/               # Shared components, hooks, a11y helpers
-│  ├─ schema/
-│  │  └─ sessions.schema.ts # Zod schema, TypeScript types derived from it
-│  ├─ types/
-│  │  └─ index.ts           # TOOL_IDS constant, ToolModule, JournalEntry
-│  └─ test/                 # Vitest setup
+│  │  ├─ sessions.json      # Workbook manifest (empty until content lands)
+│  │  └─ printed-ids.json   # Frozen-id lockfile
+│  ├─ schema/               # Zod schema for the manifest
+│  └─ types/                # TOOL_IDS and the ToolModule contract
 ├─ index.html
-├─ playwright.config.ts
-├─ vite.config.ts
-└─ tsconfig{,.app,.node,.e2e}.json
+└─ vite.config.ts
 ```
+
+The Phase 0 README pointed at `Math_Toolbox_Architecture.md` in a parent folder. That file is not in this repository. The frozen tool ids in `src/types/index.ts` are the contract this repo enforces.
+
+## Tool id stability
+
+Once a workbook edition ships with QR codes that point at a tool id, that id is frozen. The eleven ids are listed in `src/types/index.ts` as `TOOL_IDS`. A Vitest test checks the list. `src/session/printed-ids.json` is the lockfile for ids that have already been printed. It stays empty until the first printed edition. Add new ids at the end. Do not rename or remove one.
 
 ## Tech stack
 
-React 19 · TypeScript 5.9 · Vite 7 · Tailwind v4 · Zustand · Dexie ·
-react-konva · React Router 7 · Zod · vite-plugin-pwa · Vitest ·
-Playwright · ESLint · Prettier.
+React 19, TypeScript 5.9, Vite 7, Tailwind CSS 4, React Router 7, Zod, vite-plugin-pwa, Vitest, Playwright, ESLint, and Prettier.
 
-Palette: _Violet Graph Paper_ — violet `#7C3AED`, cyan `#06B6D4`, lime
-`#84CC16`, zinc neutrals.
+Palette: Violet Graph Paper. Violet `#7C3AED`, cyan `#06B6D4`, lime `#84CC16`, zinc neutrals. The counters and fraction bars use their own yellow, red, violet, and cyan so the math objects stay distinct, and those pairs are contrast-tested.
 
-## Tool ID stability contract
+The app is a progressive web app. The service worker is registered in production builds, not during `npm run dev`.
 
-See architecture doc §7.4.1. Once a workbook edition ships with QR
-codes referencing a tool ID or preset key, **that ID is frozen
-forever**. The eleven frozen tool IDs are listed in
-`src/types/index.ts` as `TOOL_IDS`; a Vitest test asserts the list and
-length, and `src/session/printed-ids.json` is the lockfile CI uses to
-block any rename of something already in print.
+## Security
 
-## Security / npm audit
+`npm audit --omit=dev` is clean for version 0.1.0. `react-router`, `react-router-dom`, `zod`, and `vite` were updated to patched releases in the same major version.
 
-`npm audit` currently reports **4 high severity** advisories in
-`serialize-javascript`, reached transitively through
-`vite-plugin-pwa → workbox-build → @rollup/plugin-terser`. These apply
-to code that serializes _untrusted_ input; in our build pipeline, the
-only input is our own compiled output. They are build-time-only and
-have no runtime exposure. `npm audit fix --force` would downgrade
-`vite-plugin-pwa` to an ancient version incompatible with Vite 7, so
-the right action is to **accept and re-audit at each phase exit**. If
-you see this list drop to zero without action here, open an issue —
-that likely means workbox shipped the upstream fix and we can remove
-this note.
+The dev and build toolchain still reports advisories. One of them is `serialize-javascript`, reached through `vite-plugin-pwa` and workbox. That package serializes this project's own build output. It does not ship in the browser bundle, and it does not see student input. `npm audit fix --force` would downgrade `vite-plugin-pwa` to a release that does not work with Vite 7. Leave it, and run `npm audit` again at each release. If the `serialize-javascript` advisory disappears on its own, open an issue so the note can be removed.
 
 ## License
 
-MIT — see [LICENSE](./LICENSE). Copyright © 2026 AA8 Corporation.
+MIT. See [LICENSE](LICENSE). Copyright (c) 2026 AA8 Corporation.
