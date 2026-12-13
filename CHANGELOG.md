@@ -20,6 +20,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 - GitHub Actions now use runtimes that support Node.js 24. The previous workflow pinned actions that run on Node.js 20. GitHub removed Node.js 20 from hosted runners on September 16, 2026, so a new run of the old workflow would fail before the tests started.
 - The PWA manifest no longer forces `start_url` and `scope` to `/`. They follow the Vite base path, so an install from GitHub Pages (`/math-toolbox/`) can cache the app.
+- Playwright is updated to 1.66 so end-to-end tests can install Chromium on GitHub's Ubuntu 26.04 runners. Playwright 1.59 refused to install on that image.
 
 ### Changed
 

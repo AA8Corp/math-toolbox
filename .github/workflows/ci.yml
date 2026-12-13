@@ -45,6 +45,8 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
+      # ubuntu-latest is Ubuntu 26.04. Playwright 1.59 cannot install
+      # Chromium there. Keep @playwright/test at 1.66 or newer.
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
