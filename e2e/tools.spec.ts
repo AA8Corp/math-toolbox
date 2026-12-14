@@ -33,8 +33,30 @@ test.describe('tools', () => {
     ).toBeVisible()
   })
 
-  test('fraction bars compare after shading', async ({ page }) => {
+  test('fraction lab loads the 3D table and compares by stacking', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
     await page.goto('/#/tools/fraction-bars')
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Fraction Bar Lab' }),
+    ).toBeVisible()
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('status')).toContainText('Two whole bars')
+
+    await page.getByRole('button', { name: 'Whole bar 1' }).click()
+    await page.getByRole('button', { name: 'Split into 2 halves' }).click()
+    await expect(page.getByRole('status')).toContainText('Split into 2 halves.')
+
+    await page.getByRole('button', { name: 'Half 2' }).click()
+    await page.getByRole('button', { name: 'Move to another row' }).click()
+    await page.getByRole('button', { name: 'Split into 2 fourths' }).click()
+    await page.getByRole('button', { name: 'Stack on another bar' }).click()
+    await page.getByRole('button', { name: 'Fourth 1' }).click()
+    await page.getByRole('button', { name: 'Stack on another bar' }).click()
+    await expect(page.getByRole('status')).toContainText('2/4 equals 1/2')
+
+    await page.getByRole('button', { name: 'Simple view' }).click()
     await page
       .getByRole('button', { name: 'Shade one more part on Bar A' })
       .click()
@@ -46,6 +68,7 @@ test.describe('tools', () => {
   })
 
   test('each tool fits a phone width', async ({ page }) => {
+    test.setTimeout(90_000)
     await page.setViewportSize({ width: 390, height: 844 })
     for (const path of [
       '/#/tools/counters',
@@ -53,6 +76,9 @@ test.describe('tools', () => {
       '/#/tools/fraction-bars',
     ]) {
       await page.goto(path)
+      if (path.includes('fraction-bars')) {
+        await expect(page.getByRole('status')).toBeVisible({ timeout: 60_000 })
+      }
       await expectNoPageOverflow(page)
     }
   })

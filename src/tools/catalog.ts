@@ -6,7 +6,7 @@ import {
   describeCounters,
   type CountersState,
 } from './counters/counters'
-import { FractionBarsTool } from './fractionBars/FractionBarsTool'
+import { FractionLab } from './fractionBars/lab/FractionLab'
 import {
   describeFractionBars,
   fractionBarsInitialState,
@@ -67,12 +67,13 @@ export const fractionBarsEntry: ToolEntry<FractionBarsState> = {
     initialState: fractionBarsInitialState,
     reducer: fractionBarsReducer,
     describeAria: describeFractionBars,
-    Component: FractionBarsTool,
+    Component: FractionLab,
   },
   path: '/tools/fraction-bars',
-  blurb: 'Shade two bars that are the same length and compare the fractions.',
+  blurb:
+    'Split whole bars into fraction blocks, snap them together, and stack them to compare.',
   intro:
-    'Each bar is one whole, split into equal parts. Shade parts on Bar A and Bar B. The bars are the same length, so you can compare them by looking and by the numbers.',
+    'Whole bars sit on a table. Tap a bar to split it into equal parts. Drag parts so they snap together. Stack one row on another. If they match, they line up and glow. If not, the gap shows what is left over or missing. Simple view keeps the original bars.',
 }
 
 export interface ToolCard {

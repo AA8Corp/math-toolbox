@@ -3,6 +3,13 @@ import { Link } from 'react-router-dom'
 import type { ToolEntry } from '../tools/catalog'
 
 export function ToolPage<S>({ entry }: { entry: ToolEntry<S> }) {
+  // Same component type is reused when the hash route changes from one
+  // tool to another. The key remounts the session so a counter mat state
+  // is never handed to the number line.
+  return <ToolSession key={entry.tool.id} entry={entry} />
+}
+
+function ToolSession<S>({ entry }: { entry: ToolEntry<S> }) {
   const { tool } = entry
   const [state, dispatch] = useReducer(tool.reducer, tool.initialState)
   const Component = tool.Component
