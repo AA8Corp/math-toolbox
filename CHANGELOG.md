@@ -5,6 +5,14 @@ All notable changes to Math Toolbox are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Fraction Bar Lab opens on a 3D table. Students drag chunky fraction blocks, split a whole into equal parts, snap pieces together, and stack one row on another. Equal stacks line up and glow. Unequal stacks show the gap as a fraction, in words a 6th grader can read.
+- The original two-bar Fraction Bar Lab stays available as Simple view, for a keyboard or a screen reader. The 3D view also announces comparisons, such as "2/4 equals 1/2".
+- The 3D code loads only when the lab opens, so the rest of the app stays small. Sounds can be muted. Landing animation stays still when the device asks for reduced motion.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

@@ -14,13 +14,13 @@ Free, offline math tools for 6th grade. Math Toolbox is the digital companion to
 
 The site is published by GitHub Pages from the `main` branch. The repository is already set to build Pages with GitHub Actions. No deploy has succeeded yet, so that URL shows GitHub's "Site not found" page until the first green deploy. If a later deploy fails with "Ensure GitHub Pages has been enabled", open Settings, Pages, and set Source to GitHub Actions, then re-run the workflow.
 
-## Tools in version 0.1
+## Tools
 
-| Tool                                                                                  | What a student can do                                                                                                                       |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Two-Color Counter Mat](https://aa8corp.github.io/math-toolbox/#/tools/counters)      | Add yellow +1 counters and red −1 counters. A yellow and a red make a zero pair. The value updates as you work.                             |
-| [Interactive Number Line](https://aa8corp.github.io/math-toolbox/#/tools/number-line) | Pick a point from −10 to 10, choose a jump size, and add or subtract. The equation shows each jump.                                         |
-| [Fraction Bar Lab](https://aa8corp.github.io/math-toolbox/#/tools/fraction-bars)      | Shade two bars of the same length, see the simplified fraction, and read whether one bar is less than, equal to, or greater than the other. |
+| Tool                                                                                  | What a student can do                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Two-Color Counter Mat](https://aa8corp.github.io/math-toolbox/#/tools/counters)      | Add yellow +1 counters and red −1 counters. A yellow and a red make a zero pair. The value updates as you work.                                                                                                                       |
+| [Interactive Number Line](https://aa8corp.github.io/math-toolbox/#/tools/number-line) | Pick a point from −10 to 10, choose a jump size, and add or subtract. The equation shows each jump.                                                                                                                                   |
+| [Fraction Bar Lab](https://aa8corp.github.io/math-toolbox/#/tools/fraction-bars)      | Pick up fraction blocks on a 3D table. Split a whole into equal parts, snap pieces together, and stack one row on another. Equal amounts line up and glow. Simple view keeps the original two bars for a keyboard or a screen reader. |
 
 Later versions add the rest of the workbook set: snap cubes, algebra tiles, a coordinate plane, a ratio table, a geoboard, a net folder, dice and a spinner, and a ruler and protractor. Their ids are already reserved in `src/types/index.ts` so a printed QR code can keep the same link.
 
@@ -93,7 +93,7 @@ Once a workbook edition ships with QR codes that point at a tool id, that id is 
 
 ## Tech stack
 
-React 19, TypeScript 5.9, Vite 7, Tailwind CSS 4, React Router 7, Zod, vite-plugin-pwa, Vitest, Playwright, ESLint, and Prettier.
+React 19, TypeScript 5.9, Vite 7, Tailwind CSS 4, React Router 7, Zod, vite-plugin-pwa, Vitest, Playwright, ESLint, and Prettier. The Fraction Bar Lab's 3D view uses Three.js, react-three-fiber, and drei. That code loads only when the lab opens. Block colors, labels, and sounds are drawn in the browser, so the app still works offline.
 
 Palette: Violet Graph Paper. Violet `#7C3AED`, cyan `#06B6D4`, lime `#84CC16`, zinc neutrals. The counters and fraction bars use their own yellow, red, violet, and cyan so the math objects stay distinct, and those pairs are contrast-tested.
 
