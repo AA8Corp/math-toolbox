@@ -1,0 +1,32 @@
+name: Feature request
+description: An improvement to a tool that already exists.
+title: 'Feature: '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tell us what a 6th grader, instructor, or parent needs. Please do not include a student's private information.
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool
+      options:
+        - Two-Color Counter Mat
+        - Interactive Number Line
+        - Fraction Bar Lab
+        - Home page or the app shell
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What should the tool do
+      description: Describe the classroom moment. For example, "students need to see a jump of 10 that starts at negative 4."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it helps
+      description: Which workbook idea or grade-level skill does this support?

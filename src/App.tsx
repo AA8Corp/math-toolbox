@@ -1,73 +1,72 @@
-/**
- * Math Toolbox — placeholder home page (Phase 0).
- *
- * This is the shippable Phase 0 exit-criterion surface: the app loads,
- * the PWA installs, and the route tree renders without errors. Real
- * tool tiles and the session runner arrive in Phase 1 and Phase 2.
- */
-export function App() {
+import { Link, Outlet, Route, Routes } from 'react-router-dom'
+import { HomePage } from './pages/HomePage'
+import { NotFound } from './pages/NotFound'
+import { ToolPage } from './pages/ToolPage'
+import {
+  countersEntry,
+  fractionBarsEntry,
+  numberLineEntry,
+} from './tools/catalog'
+
+function AppShell() {
   return (
-    <main className="bg-surface text-ink min-h-screen">
-      <div className="mx-auto flex min-h-screen max-w-3xl flex-col items-start justify-center gap-8 px-6 py-16">
-        <header className="flex flex-col gap-3">
-          <span className="bg-brand-soft text-brand-ink inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase">
-            Phase 0 · Scaffold
-          </span>
-          <h1 className="text-ink text-5xl font-semibold tracking-tight sm:text-6xl">
+    <div className="bg-surface text-ink flex min-h-screen flex-col">
+      <a
+        href="#main"
+        className="focus:bg-brand-ink sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:px-4 focus:py-2 focus:text-white"
+      >
+        Skip to content
+      </a>
+      <header className="border-b border-zinc-200">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3">
+          <Link
+            to="/"
+            className="text-brand-ink text-lg font-semibold underline"
+          >
             Math Toolbox
-          </h1>
-          <p className="text-ink-muted max-w-xl text-lg">
-            Offline-first interactive math manipulatives for 6th grade. A
-            companion to the AA8 Critical Thinking workbook — no physical
-            manipulatives required.
+          </Link>
+          <p className="text-ink-muted text-sm">Works offline</p>
+        </div>
+      </header>
+      <main id="main" className="min-w-0 flex-1">
+        <Outlet />
+      </main>
+      <footer className="text-ink-muted border-t border-zinc-200 px-4 py-6 text-sm">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-2">
+          <p>Copyright 2026 AA8 Corporation. MIT licensed.</p>
+          <p>
+            <a
+              className="text-brand-ink underline"
+              href="https://github.com/AA8Corp/math-toolbox"
+            >
+              Source code on GitHub
+            </a>
           </p>
-        </header>
-
-        <section
-          aria-label="What's coming"
-          className="bg-surface-muted w-full rounded-2xl border border-zinc-200 p-6 shadow-sm"
-        >
-          <h2 className="text-ink-muted text-sm font-semibold tracking-wide uppercase">
-            Coming soon
-          </h2>
-          <ul className="text-ink mt-3 grid gap-2 sm:grid-cols-2">
-            <li className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="bg-brand inline-block size-2 rounded-full"
-              />
-              Two-Color Counter Mat
-            </li>
-            <li className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="bg-secondary inline-block size-2 rounded-full"
-              />
-              Interactive Number Line
-            </li>
-            <li className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="bg-accent inline-block size-2 rounded-full"
-              />
-              Fraction Bar Lab
-            </li>
-            <li className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="bg-ink-subtle inline-block size-2 rounded-full"
-              />
-              + 8 more tools
-            </li>
-          </ul>
-        </section>
-
-        <footer className="text-ink-subtle text-xs">
-          Built with React, Tailwind, Konva, and Vite. © 2026 AA8 Corporation.
-        </footer>
-      </div>
-    </main>
+        </div>
+      </footer>
+    </div>
   )
 }
 
-export default App
+export function App() {
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<HomePage />} />
+        <Route
+          path="/tools/counters"
+          element={<ToolPage entry={countersEntry} />}
+        />
+        <Route
+          path="/tools/number-line"
+          element={<ToolPage entry={numberLineEntry} />}
+        />
+        <Route
+          path="/tools/fraction-bars"
+          element={<ToolPage entry={fractionBarsEntry} />}
+        />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  )
+}

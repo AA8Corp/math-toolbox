@@ -5,38 +5,34 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Allow manual runs from the Actions tab.
   workflow_dispatch:
 
-# Cancel in-progress runs for the same ref when a new push lands.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Minimum permissions needed by the deploy job. The `ci` job doesn't
-# need write access.
+# pages:write and id-token:write are required by the deploy job.
+# The verify job does not publish anything.
 permissions:
   contents: read
   pages: write
   id-token: write
 
 jobs:
-  # ---------------------------------------------------------------------------
-  # Verify: typecheck, lint, format, unit tests, production build, e2e smoke.
-  # Mirrors the local `npm run verify` chain, plus Playwright.
-  # ---------------------------------------------------------------------------
+  # Verify: typecheck, lint, format, unit tests, production build, e2e.
+  # Mirrors `npm run verify`, plus Playwright.
   ci:
     name: Verify (lint, test, e2e, build)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -44,11 +40,13 @@ jobs:
 
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
+      # ubuntu-latest is Ubuntu 26.04. Playwright 1.59 cannot install
+      # Chromium there. Keep @playwright/test at 1.66 or newer.
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
@@ -74,7 +72,7 @@ jobs:
 
       - name: Upload Playwright report (on failure)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-report
           path: playwright-report/
@@ -85,18 +83,36 @@ jobs:
           VITE_BASE: /math-toolbox/
         run: npm run build
 
+      # The April 2026 run failed in deploy, not here. This check guards
+      # the base path the service worker will use on Pages.
+      - name: Check PWA scope matches the Pages base path
+        run: |
+          node --input-type=module -e "
+          import { readFileSync } from 'node:fs'
+          const manifest = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'))
+          const start = String(manifest.start_url)
+          const scope = String(manifest.scope)
+          if (!start.startsWith('/math-toolbox')) {
+            console.error('unexpected start_url', start)
+            process.exit(1)
+          }
+          if (!scope.startsWith('/math-toolbox')) {
+            console.error('unexpected scope', scope)
+            process.exit(1)
+          }
+          console.log('PWA start_url', start, 'scope', scope)
+          "
+
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist/
 
-  # ---------------------------------------------------------------------------
-  # Deploy: publishes the built site to GitHub Pages.
-  # Runs only on pushes to main, after the `ci` job is green.
-  # Requires `Settings → Pages → Source: GitHub Actions` to be enabled
-  # in the repo (manual one-time setup).
-  # ---------------------------------------------------------------------------
+  # Publishes dist/ to GitHub Pages. Runs only on pushes to main.
+  # Settings, Pages, Source must be "GitHub Actions". The site record
+  # already uses that source, but no deploy has succeeded yet, so the
+  # Pages URL stays dark until this job goes green.
   deploy:
     name: Deploy to GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -108,4 +124,4 @@ jobs:
     steps:
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Code of Conduct
+    url: https://github.com/AA8Corp/math-toolbox/blob/main/CODE_OF_CONDUCT.md
+    about: Read this before you report a community concern.

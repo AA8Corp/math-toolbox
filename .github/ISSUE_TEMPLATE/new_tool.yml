@@ -1,0 +1,34 @@
+name: New tool idea
+description: A manipulative that is not in the app yet.
+title: 'Tool idea: '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The workbook lineup already reserves ids for snap cubes, algebra tiles, a coordinate plane, a ratio table, a geoboard, a net folder, dice and a spinner, and a ruler and protractor. New ideas are welcome too.
+
+        Please do not include a student's private information.
+  - type: input
+    id: name
+    attributes:
+      label: Tool name
+      placeholder: Area and perimeter grid
+    validations:
+      required: true
+  - type: textarea
+    id: student-does
+    attributes:
+      label: What a student would do with it
+      description: Three or four sentences is enough. Say what they drag, tap, or type, and what the screen should show back.
+    validations:
+      required: true
+  - type: textarea
+    id: skill
+    attributes:
+      label: Skill or workbook session
+      description: For example, "area and perimeter of rectangles, session 4" or "NC.6.G.1".
+  - type: textarea
+    id: offline
+    attributes:
+      label: Anything that must work offline
+      description: The app does not call a server while a student is working. Call out any data the tool would need to store on the device.
