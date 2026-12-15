@@ -9,6 +9,10 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Two-Color Counter Mat opens on a 3D mat. Students drag yellow +1 chips and red −1 chips, flip them, and stack them. A yellow and a red that touch snap into a zero pair marked with a 0, and those pairs can be cleared. Adding zero pairs is how you subtract. Simple view keeps the original mat.
+- Interactive Number Line opens on a 3D line from −10 to 10. A hopper hops along it. Drag left to subtract or right to add, and each jump leaves an arc while the equation builds. Simple view keeps the original line.
+- The 3D tools share one stage for touch, lighting, and sound. Fraction blocks use the same warmer light, so they read as chunky toys.
+
 - Fraction Bar Lab opens on a 3D table. Students drag chunky fraction blocks, split a whole into equal parts, snap pieces together, and stack one row on another. Equal stacks line up and glow. Unequal stacks show the gap as a fraction, in words a 6th grader can read.
 - The original two-bar Fraction Bar Lab stays available as Simple view, for a keyboard or a screen reader. The 3D view also announces comparisons, such as "2/4 equals 1/2".
 - The 3D code loads only when the lab opens, so the rest of the app stays small. Sounds can be muted. Landing animation stays still when the device asks for reduced motion.

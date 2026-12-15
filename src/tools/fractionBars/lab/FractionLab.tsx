@@ -1,13 +1,8 @@
-import {
-  Component,
-  lazy,
-  Suspense,
-  useEffect,
-  useMemo,
-  useReducer,
-  useState,
-  type ReactNode,
-} from 'react'
+import { lazy, Suspense, useEffect, useMemo, useReducer, useState } from 'react'
+import { StageBoundary, StageMessage } from '../../../stage/StageBoundary'
+import { StageButton } from '../../../stage/StageButton'
+import { usePrefersReducedMotion } from '../../../stage/usePrefersReducedMotion'
+import { canvasWebGLAvailable } from '../../../stage/webgl'
 import type { ToolAction } from '../../../types'
 import { FractionBarsTool } from '../FractionBarsTool'
 import type { FractionBarsState } from '../fractionBars'
@@ -29,86 +24,11 @@ const FractionLab3D = lazy(() =>
   })),
 )
 
-function canvasWebGLAvailable(): boolean {
-  if (import.meta.env.MODE === 'test') return false
-  try {
-    const canvas = document.createElement('canvas')
-    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'))
-  } catch {
-    return false
-  }
-}
-
-function usePrefersReducedMotion(): boolean {
-  const [reduce, setReduce] = useState(false)
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    let query: MediaQueryList
-    try {
-      query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    } catch {
-      return
-    }
-    const update = () => setReduce(query.matches)
-    update()
-    query.addEventListener?.('change', update)
-    return () => query.removeEventListener?.('change', update)
-  }, [])
-  return reduce
-}
-
-class StageBoundary extends Component<
-  { children: ReactNode; fallback: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false }
-
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true }
-  }
-
-  render() {
-    if (this.state.failed) return this.props.fallback
-    return this.props.children
-  }
-}
-
 const toneClass: Record<LabTone, string> = {
   info: 'border-zinc-300 bg-white',
   equal: 'border-lime-700 bg-lime-100',
   more: 'border-amber-700 bg-amber-100',
   less: 'border-violet-800 bg-violet-100',
-}
-
-function LabButton({
-  children,
-  pressed,
-  onClick,
-  tone = 'quiet',
-}: {
-  children: ReactNode
-  pressed?: boolean
-  onClick: () => void
-  tone?: 'quiet' | 'strong'
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}
-      className={
-        tone === 'strong'
-          ? 'bg-brand-ink inline-flex min-h-11 max-w-full items-center justify-center rounded-xl px-3 py-2 text-base font-semibold whitespace-nowrap text-white'
-          : `inline-flex min-h-11 max-w-full items-center justify-center rounded-xl border-2 px-3 py-2 text-base font-semibold whitespace-nowrap ${
-              pressed
-                ? 'border-brand-ink bg-brand-soft text-brand-ink'
-                : 'border-zinc-700 bg-white'
-            }`
-      }
-    >
-      {children}
-    </button>
-  )
 }
 
 export function FractionLab({
@@ -150,36 +70,36 @@ export function FractionLab({
         aria-label="Choose a view"
         className="flex flex-wrap gap-2"
       >
-        <LabButton
+        <StageButton
           pressed={view === '3d'}
           onClick={() => setView('3d')}
           tone={view === '3d' ? 'strong' : 'quiet'}
         >
           3D blocks
-        </LabButton>
-        <LabButton
+        </StageButton>
+        <StageButton
           pressed={view === 'simple'}
           onClick={() => setView('simple')}
         >
           Simple view
-        </LabButton>
+        </StageButton>
         {view === '3d' ? (
           <>
-            <LabButton onClick={() => send({ type: 'addWhole' })}>
+            <StageButton onClick={() => send({ type: 'addWhole' })}>
               Add a whole bar
-            </LabButton>
-            <LabButton onClick={() => send({ type: 'example' })}>
+            </StageButton>
+            <StageButton onClick={() => send({ type: 'example' })}>
               Show 2/4 on 1/2
-            </LabButton>
-            <LabButton
+            </StageButton>
+            <StageButton
               pressed={soundOn}
               onClick={() => setSoundOn((on) => !on)}
             >
               {soundOn ? 'Sound on' : 'Sound off'}
-            </LabButton>
-            <LabButton onClick={() => send({ type: 'reset' })}>
+            </StageButton>
+            <StageButton onClick={() => send({ type: 'reset' })}>
               Start over
-            </LabButton>
+            </StageButton>
           </>
         ) : null}
       </div>
@@ -205,12 +125,12 @@ export function FractionLab({
                 fallback={
                   <StageMessage
                     action={
-                      <LabButton
+                      <StageButton
                         onClick={() => setView('simple')}
                         tone="strong"
                       >
                         Open Simple view
-                      </LabButton>
+                      </StageButton>
                     }
                   >
                     The 3D table could not start. Simple view still works on
@@ -282,13 +202,13 @@ export function FractionLab({
               className="mt-2 flex flex-wrap gap-2"
             >
               {lab.pieces.map((piece) => (
-                <LabButton
+                <StageButton
                   key={piece.id}
                   pressed={piece.id === lab.selectedId}
                   onClick={() => send({ type: 'select', id: piece.id })}
                 >
                   {labels.get(piece.id)}
-                </LabButton>
+                </StageButton>
               ))}
             </div>
           </div>
@@ -313,7 +233,7 @@ export function FractionLab({
                     className="mt-2 flex flex-wrap gap-2"
                   >
                     {choices.map((choice) => (
-                      <LabButton
+                      <StageButton
                         key={choice.denominator}
                         onClick={() =>
                           send({
@@ -324,7 +244,7 @@ export function FractionLab({
                         }
                       >
                         Split into {choice.label}
-                      </LabButton>
+                      </StageButton>
                     ))}
                   </div>
                 </div>
@@ -336,44 +256,44 @@ export function FractionLab({
                 aria-label="Move the selected block"
                 className="flex flex-wrap gap-2"
               >
-                <LabButton
+                <StageButton
                   onClick={() =>
                     send({ type: 'nudge', id: selected.id, direction: 'left' })
                   }
                 >
                   Move left
-                </LabButton>
-                <LabButton
+                </StageButton>
+                <StageButton
                   onClick={() =>
                     send({ type: 'nudge', id: selected.id, direction: 'right' })
                   }
                 >
                   Move right
-                </LabButton>
-                <LabButton
+                </StageButton>
+                <StageButton
                   onClick={() =>
                     send({ type: 'nudge', id: selected.id, direction: 'row' })
                   }
                 >
                   Move to another row
-                </LabButton>
-                <LabButton
+                </StageButton>
+                <StageButton
                   onClick={() => send({ type: 'stack', id: selected.id })}
                 >
                   Stack on another bar
-                </LabButton>
-                <LabButton
+                </StageButton>
+                <StageButton
                   onClick={() =>
                     send({ type: 'nudge', id: selected.id, direction: 'table' })
                   }
                 >
                   Put on the table
-                </LabButton>
-                <LabButton
+                </StageButton>
+                <StageButton
                   onClick={() => send({ type: 'remove', id: selected.id })}
                 >
                   Put this block away
-                </LabButton>
+                </StageButton>
               </div>
             </section>
           ) : (
@@ -384,21 +304,6 @@ export function FractionLab({
           )}
         </>
       )}
-    </div>
-  )
-}
-
-function StageMessage({
-  children,
-  action,
-}: {
-  children: ReactNode
-  action?: ReactNode
-}) {
-  return (
-    <div className="flex h-full flex-col items-start justify-center gap-3 p-6">
-      <p className="max-w-md text-lg">{children}</p>
-      {action}
     </div>
   )
 }

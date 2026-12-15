@@ -1,5 +1,5 @@
 import type { ToolModule } from '../types'
-import { CountersTool } from './counters/CountersTool'
+import { CounterMat } from './counters/mat/CounterMat'
 import {
   countersInitialState,
   countersReducer,
@@ -13,7 +13,7 @@ import {
   fractionBarsReducer,
   type FractionBarsState,
 } from './fractionBars/fractionBars'
-import { NumberLineTool } from './numberline/NumberLineTool'
+import { NumberLineLab } from './numberline/lab/NumberLineLab'
 import {
   describeNumberLine,
   numberLineInitialState,
@@ -35,13 +35,13 @@ export const countersEntry: ToolEntry<CountersState> = {
     initialState: countersInitialState,
     reducer: countersReducer,
     describeAria: describeCounters,
-    Component: CountersTool,
+    Component: CounterMat,
   },
   path: '/tools/counters',
   blurb:
-    'Put yellow +1 counters and red \u22121 counters on a mat. A yellow and a red together make a zero pair.',
+    'Drag yellow +1 chips and red \u22121 chips on a 3D mat. Touch them together to make a zero pair.',
   intro:
-    'Yellow counters count as positive 1. Red counters count as negative 1. One yellow and one red make a zero pair, and zero pairs do not change the value.',
+    'Yellow chips are positive 1. Red chips are negative 1. Drag a yellow chip and a red chip together and they make a zero pair. To subtract, add zero pairs, then take yellow chips away. Simple view keeps the original mat.',
 }
 
 export const numberLineEntry: ToolEntry<NumberLineState> = {
@@ -51,13 +51,13 @@ export const numberLineEntry: ToolEntry<NumberLineState> = {
     initialState: numberLineInitialState,
     reducer: numberLineReducer,
     describeAria: describeNumberLine,
-    Component: NumberLineTool,
+    Component: NumberLineLab,
   },
   path: '/tools/number-line',
   blurb:
-    'Start on a number from \u221210 to 10, then jump by adding or subtracting.',
+    'Drag a hopper along a 3D number line from \u221210 to 10. Arcs show each jump, and the equation builds as you go.',
   intro:
-    'The line runs from negative 10 to positive 10. Choose a starting point, set a jump size, then jump left or right. The equation updates with every jump.',
+    'A hopper sits on a number line from negative 10 to positive 10. Drag it right to add or left to subtract. Each jump leaves an arc, and the equation builds as you go. Simple view keeps the original line.',
 }
 
 export const fractionBarsEntry: ToolEntry<FractionBarsState> = {

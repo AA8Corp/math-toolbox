@@ -1,7 +1,8 @@
 import { CanvasTexture, SRGBColorSpace, type Texture } from 'three'
 
+export { blobTexture } from '../../../stage/textures'
+
 const labels = new Map<string, Texture>()
-let sharedBlob: Texture | null = null
 let sharedGrain: Texture | null = null
 
 function canvasTexture(canvas: HTMLCanvasElement): CanvasTexture {
@@ -30,22 +31,6 @@ export function blockLabelTexture(denominator: number, ink: string): Texture {
   const texture = canvasTexture(canvas)
   labels.set(key, texture)
   return texture
-}
-
-export function blobTexture(): Texture {
-  if (sharedBlob) return sharedBlob
-  const canvas = document.createElement('canvas')
-  canvas.width = 128
-  canvas.height = 128
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return canvasTexture(canvas)
-  const gradient = ctx.createRadialGradient(64, 64, 8, 64, 64, 62)
-  gradient.addColorStop(0, 'rgba(49, 22, 78, 0.42)')
-  gradient.addColorStop(1, 'rgba(49, 22, 78, 0)')
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, 128, 128)
-  sharedBlob = canvasTexture(canvas)
-  return sharedBlob
 }
 
 export function tableGrainTexture(): Texture {

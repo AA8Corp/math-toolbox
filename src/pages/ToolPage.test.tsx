@@ -54,6 +54,8 @@ describe('ToolPage', () => {
         name: 'Interactive Number Line',
       }),
     ).toBeInTheDocument()
+    expect(screen.getByText('The point is at zero.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Simple view' }))
     expect(screen.getByRole('radio', { name: 'zero' })).toBeChecked()
   })
 })

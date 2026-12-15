@@ -57,6 +57,15 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * touch-action is not inherited. A finger on the WebGL canvas has to opt out
+ * itself, or iPad Safari scrolls the page instead of dragging a chip.
+ */
+canvas {
+  /* !important beats the inline touch-action react-three-fiber writes on resize. */
+  touch-action: none !important;
+}
+
 /* Respect users who prefer reduced motion. Required for the a11y contract. */
 @media (prefers-reduced-motion: reduce) {
   *,
