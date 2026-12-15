@@ -37,6 +37,19 @@ describe('CounterMat', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Cleared 1 zero pair/)
   })
 
+  it('shows 2 − 3 as a story, not as five plus negative three', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Show 2 \u2212 3' }))
+    expect(screen.getByText('2 + 0 + 0 + 0 = +2')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(/not the answer yet/)
+    await user.click(
+      screen.getByRole('button', { name: /Yellow \+1 3, in a zero pair/ }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Put this chip away' }))
+    expect(screen.getByText('2 \u2212 1 + 0 + 0 = +1')).toBeInTheDocument()
+  })
+
   it('flips the selected chip', async () => {
     const user = userEvent.setup()
     render(<Harness />)

@@ -4,10 +4,12 @@ import {
   chipPalette,
   counterMatInitialState,
   counterMatReducer,
+  displayEquation,
   matEquation,
   planPlacement,
   slotPosition,
   stackHeight,
+  storyIsDone,
   zeroPairCount,
 } from './counterMat'
 
@@ -120,20 +122,38 @@ describe('counter mat', () => {
     expect(plan.pairWith).toBeNull()
   })
 
-  it('sets up 2 − 3 with zero pairs ready to take away', () => {
-    const shown = counterMatReducer(counterMatInitialState, { type: 'example' })
-    expect(matEquation(shown)).toBe('(+5) + (\u22123) = +2')
-    expect(zeroPairCount(shown.chips)).toBe(3)
-    expect(shown.announcement).toMatch(/2 \u2212 3/)
-    const pairYellow = shown.chips.find(
-      (chip) => chip.color === 'positive' && chip.pairId !== null,
-    )
-    const removed = counterMatReducer(shown, {
-      type: 'remove',
-      id: pairYellow?.id ?? 0,
+  it('tells 2 − 3 without calling +2 the answer', () => {
+    let state = counterMatReducer(counterMatInitialState, { type: 'example' })
+    expect(displayEquation(state)).toBe('2 + 0 + 0 + 0 = +2')
+    expect(state.announcement).toMatch(/not the answer yet/)
+    expect(matEquation(state)).toBe('(+5) + (\u22123) = +2')
+    expect(zeroPairCount(state.chips)).toBe(3)
+    expect(storyIsDone(state)).toBe(false)
+
+    const takeIds = [...(state.lesson?.takeIds ?? [])]
+    expect(takeIds).toHaveLength(3)
+    const equations = [
+      '2 \u2212 1 + 0 + 0 = +1',
+      '2 \u2212 2 + 0 = 0',
+      '2 \u2212 3 = \u22121',
+    ]
+    takeIds.forEach((id, index) => {
+      state = counterMatReducer(state, { type: 'remove', id })
+      expect(displayEquation(state)).toBe(equations[index])
     })
-    expect(zeroPairCount(removed.chips)).toBe(2)
-    expect(matEquation(removed)).toBe('(+4) + (\u22123) = +1')
+    expect(storyIsDone(state)).toBe(true)
+    expect(state.announcement).toBe('Yes! 2 \u2212 3 = \u22121.')
+    expect(state.sound).toBe('success')
+    expect(matEquation(state)).toBe('(+2) + (\u22123) = \u22121')
+  })
+
+  it('stops the 2 − 3 story if a starting chip is removed', () => {
+    const shown = counterMatReducer(counterMatInitialState, { type: 'example' })
+    const startId = shown.lesson?.startIds[0] ?? 0
+    const stopped = counterMatReducer(shown, { type: 'remove', id: startId })
+    expect(stopped.lesson).toBeNull()
+    expect(stopped.announcement).toMatch(/story stopped/)
+    expect(displayEquation(stopped)).toBe(matEquation(stopped))
   })
 
   it('stops at the same chip limit as the simple mat', () => {

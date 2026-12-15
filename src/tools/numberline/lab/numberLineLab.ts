@@ -7,6 +7,44 @@ import {
 /** World units between whole numbers on the 3D line. */
 export const TICK_SPACING = 0.86
 
+/** Default view sits this far above the table, so the line has a top and a front. */
+export const LINE_ELEVATION = (62 * Math.PI) / 180
+export const LINE_FOV = 42
+
+export interface LineCamera {
+  fov: number
+  distance: number
+  position: [number, number, number]
+}
+
+/**
+ * Frame −10 through 10. Distance depends on the view size so a phone and a
+ * tablet both keep the whole line in view. The angle stays steep either way.
+ */
+export function lineCamera(viewWidth: number, viewHeight: number): LineCamera {
+  const aspect = Math.max(viewWidth, 1) / Math.max(viewHeight, 1)
+  const halfLine = 10 * TICK_SPACING + 1.35
+  const vHalf = ((LINE_FOV / 2) * Math.PI) / 180
+  const hHalf = Math.atan(Math.tan(vHalf) * Math.max(aspect, 0.35))
+  const distance = (halfLine / Math.tan(hHalf)) * 1.04
+  return {
+    fov: LINE_FOV,
+    distance,
+    position: [
+      0,
+      Math.sin(LINE_ELEVATION) * distance,
+      Math.cos(LINE_ELEVATION) * distance,
+    ],
+  }
+}
+
+/** Degrees above the table. 0 is edge-on. 90 is straight down. */
+export function cameraElevationDegrees(
+  position: [number, number, number],
+): number {
+  return (Math.atan2(position[1], position[2]) * 180) / Math.PI
+}
+
 export function tickX(value: number): number {
   return value * TICK_SPACING
 }
@@ -46,9 +84,9 @@ export function previewJump(position: number, worldX: number): JumpPreview {
 }
 
 export const platePalette = {
-  negative: { fill: '#dbeafe', ink: '#1e3a8a', beam: '#2563eb' },
-  positive: { fill: '#ffedd5', ink: '#9a3412', beam: '#ea580c' },
-  zero: { fill: '#ffffff', ink: '#4c1d95', beam: '#7c3aed' },
+  negative: { fill: '#dbeafe', ink: '#0f172a', beam: '#2563eb' },
+  positive: { fill: '#ffedd5', ink: '#0f172a', beam: '#ea580c' },
+  zero: { fill: '#ffffff', ink: '#0f172a', beam: '#7c3aed' },
 } as const
 
 export function plateFor(value: number): {

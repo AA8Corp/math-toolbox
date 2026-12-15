@@ -11,7 +11,8 @@ import {
   chipLabel,
   counterMatInitialState,
   counterMatReducer,
-  matEquation,
+  displayEquation,
+  storyIsDone,
   zeroPairCount,
   type CounterMatAction,
 } from './counterMat'
@@ -120,14 +121,24 @@ export function CounterMat({
             data-testid="counter-stage"
             className="flex min-w-0 flex-col gap-3"
           >
-            <p className="text-4xl font-semibold tracking-tight break-words sm:text-5xl">
-              {matEquation(mat)}
+            <p
+              className={`text-4xl font-semibold tracking-tight break-words sm:text-5xl ${
+                storyIsDone(mat)
+                  ? 'rounded-2xl border-2 border-lime-700 bg-lime-100 px-4 py-3'
+                  : ''
+              }`}
+            >
+              {displayEquation(mat)}
             </p>
             <p
               role="status"
               aria-live="polite"
               aria-atomic="true"
-              className="rounded-2xl border-2 border-amber-700 bg-amber-100 px-4 py-3 text-lg leading-snug font-semibold"
+              className={`rounded-2xl border-2 px-4 py-3 text-lg leading-snug font-semibold ${
+                storyIsDone(mat)
+                  ? 'border-lime-700 bg-lime-100'
+                  : 'border-amber-700 bg-amber-100'
+              }`}
             >
               {mat.announcement}
             </p>
@@ -198,6 +209,12 @@ export function CounterMat({
                     onClick={() => send({ type: 'select', id: chip.id })}
                   >
                     {chipLabel(chip, mat.chips)}
+                    {mat.lesson?.takeIds.includes(chip.id)
+                      ? ', take this away'
+                      : ''}
+                    {mat.lesson?.startIds.includes(chip.id)
+                      ? ', part of the start'
+                      : ''}
                   </StageButton>
                 ))}
               </div>

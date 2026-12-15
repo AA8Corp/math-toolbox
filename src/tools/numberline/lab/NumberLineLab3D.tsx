@@ -1,5 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useFrame } from '@react-three/fiber'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei/core/OrbitControls.js'
 import { RoundedBox } from '@react-three/drei/core/RoundedBox.js'
 import { QuadraticBezierCurve3, Vector3, type Group } from 'three'
@@ -19,12 +26,36 @@ import {
   MAX_VISIBLE_ARCS,
   TICK_SPACING,
   arcHeight,
+  lineCamera,
   plateFor,
   platePalette,
   previewJump,
   tickX,
   type JumpPreview,
 } from './numberLineLab'
+
+function FramedCamera({
+  controlsRef,
+}: {
+  controlsRef: RefObject<OrbitControlsImpl | null>
+}) {
+  const camera = useThree((state) => state.camera)
+  const size = useThree((state) => state.size)
+  useLayoutEffect(() => {
+    const pose = lineCamera(size.width, size.height)
+    camera.position.set(pose.position[0], pose.position[1], pose.position[2])
+    camera.lookAt(0, 0.15, 0)
+    camera.updateProjectionMatrix()
+    const controls = controlsRef.current
+    if (controls) {
+      controls.target.set(0, 0.15, 0)
+      controls.minDistance = Math.max(4, pose.distance * 0.4)
+      controls.maxDistance = pose.distance * 1.4
+      controls.update()
+    }
+  }, [camera, controlsRef, size])
+  return null
+}
 
 const ticks = integersBetween(NUMBER_LINE_MIN, NUMBER_LINE_MAX)
 
@@ -119,7 +150,7 @@ function Hopper({
   })
 
   return (
-    <group ref={group} position={[x, 0, 0]}>
+    <group ref={group} position={[x, 0, 0]} scale={1.45}>
       <mesh position={[0, 0.28, 0]} userData={{ pieceId: 'hopper' }}>
         <cylinderGeometry args={[0.2, 0.28, 0.32, 20]} />
         <meshPhysicalMaterial
@@ -157,6 +188,31 @@ function Hopper({
   )
 }
 
+function NumberPlate({
+  value,
+  fill,
+  label,
+}: {
+  value: number
+  fill: string
+  label: ReturnType<typeof inkLabelTexture> | undefined
+}) {
+  return (
+    <group position={[tickX(value), 0.86, 1.35]} rotation={[-0.78, 0, 0]}>
+      <mesh raycast={ignoreRaycast}>
+        <planeGeometry args={[0.84, 0.62]} />
+        <meshBasicMaterial color={fill} toneMapped={false} />
+      </mesh>
+      {label ? (
+        <mesh position={[0, 0, 0.02]} raycast={ignoreRaycast}>
+          <planeGeometry args={[0.78, 0.54]} />
+          <meshBasicMaterial map={label} transparent toneMapped={false} />
+        </mesh>
+      ) : null}
+    </group>
+  )
+}
+
 function Plates() {
   const labels = useMemo(() => {
     const map = new Map<number, ReturnType<typeof inkLabelTexture>>()
@@ -165,9 +221,10 @@ function Plates() {
       map.set(
         value,
         inkLabelTexture(plainInteger(value), plate.ink, {
-          font: '800 78px system-ui, sans-serif',
-          width: 256,
-          height: 160,
+          font: '900 220px system-ui, sans-serif',
+          width: 640,
+          height: 400,
+          stroke: '#ffffff',
         }),
       )
     }
@@ -175,28 +232,14 @@ function Plates() {
   }, [])
   return (
     <group>
-      {ticks.map((value) => {
-        const plate = plateFor(value)
-        const label = labels.get(value)
-        return (
-          <group
-            key={value}
-            position={[tickX(value), 0.02, 0.86]}
-            rotation={[-0.65, 0, 0]}
-          >
-            <mesh raycast={ignoreRaycast}>
-              <planeGeometry args={[value === 0 ? 0.78 : 0.66, 0.42]} />
-              <meshBasicMaterial color={plate.fill} toneMapped={false} />
-            </mesh>
-            {label ? (
-              <mesh position={[0, 0, 0.01]} raycast={ignoreRaycast}>
-                <planeGeometry args={[0.56, 0.34]} />
-                <meshBasicMaterial map={label} transparent toneMapped={false} />
-              </mesh>
-            ) : null}
-          </group>
-        )
-      })}
+      {ticks.map((value) => (
+        <NumberPlate
+          key={value}
+          value={value}
+          fill={plateFor(value).fill}
+          label={labels.get(value)}
+        />
+      ))}
     </group>
   )
 }
@@ -270,28 +313,7 @@ function Beam() {
 }
 
 function Room() {
-  const felt = useMemo(
-    () => feltTexture('#e0f2fe', 'rgba(14,116,144,0.25)'),
-    [],
-  )
-  const subtract = useMemo(
-    () =>
-      inkLabelTexture('subtract', '#1e3a8a', {
-        font: '800 64px system-ui, sans-serif',
-        width: 512,
-        height: 128,
-      }),
-    [],
-  )
-  const add = useMemo(
-    () =>
-      inkLabelTexture('add', '#9a3412', {
-        font: '800 72px system-ui, sans-serif',
-        width: 512,
-        height: 128,
-      }),
-    [],
-  )
+  const felt = useMemo(() => feltTexture('#fff7ed', 'rgba(194,65,12,0.18)'), [])
   return (
     <group>
       <ToyLights fillColor="#7dd3fc" rimColor="#fdba74" keyColor="#fff7ed" />
@@ -304,37 +326,25 @@ function Room() {
         <meshStandardMaterial color="#e0f2fe" roughness={1} />
       </mesh>
       <RoundedBox
-        args={[22.5, 0.36, 3.4]}
-        radius={0.16}
+        args={[22.8, 0.5, 4.6]}
+        radius={0.18}
         smoothness={2}
-        position={[0, -0.16, 0.15]}
+        position={[0, -0.1, 0.15]}
         raycast={ignoreRaycast}
       >
-        <meshPhysicalMaterial color="#c2410c" roughness={0.4} clearcoat={0.3} />
+        <meshPhysicalMaterial
+          color="#c2410c"
+          roughness={0.4}
+          clearcoat={0.35}
+        />
       </RoundedBox>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.02, 0.15]}
+        position={[0, 0.16, 0.15]}
         raycast={ignoreRaycast}
       >
-        <planeGeometry args={[21.6, 2.7]} />
+        <planeGeometry args={[21.8, 3.9]} />
         <meshStandardMaterial map={felt} roughness={0.9} />
-      </mesh>
-      <mesh
-        position={[tickX(-10), 0.05, 1.35]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        raycast={ignoreRaycast}
-      >
-        <planeGeometry args={[1.7, 0.42]} />
-        <meshBasicMaterial map={subtract} transparent toneMapped={false} />
-      </mesh>
-      <mesh
-        position={[tickX(10), 0.05, 1.35]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        raycast={ignoreRaycast}
-      >
-        <planeGeometry args={[1.15, 0.42]} />
-        <meshBasicMaterial map={add} transparent toneMapped={false} />
       </mesh>
     </group>
   )
@@ -370,7 +380,7 @@ function Scene({
   return (
     <>
       <color attach="background" args={['#e0f2fe']} />
-      <fog attach="fog" args={['#e0f2fe', 16, 36]} />
+      <fog attach="fog" args={['#e0f2fe', 48, 140]} />
       <Room />
       <Beam />
       <Plates />
@@ -413,10 +423,10 @@ function Scene({
         {ticks.map((value) => (
           <mesh
             key={value}
-            position={[tickX(value), 0.16, 0.86]}
+            position={[tickX(value), 0.86, 1.35]}
             userData={{ pieceId: `tick:${value}` }}
           >
-            <boxGeometry args={[0.8, 0.55, 0.48]} />
+            <boxGeometry args={[0.84, 0.7, 0.5]} />
             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
           </mesh>
         ))}
@@ -429,15 +439,16 @@ function Scene({
         dampingFactor={0.12}
         rotateSpeed={0.65}
         zoomSpeed={0.7}
-        minDistance={5}
-        maxDistance={36}
-        minPolarAngle={0.35}
-        maxPolarAngle={1.15}
+        minDistance={4}
+        maxDistance={70}
+        minPolarAngle={0.5}
+        maxPolarAngle={1.05}
         minAzimuthAngle={-0.65}
         maxAzimuthAngle={0.65}
         target={[0, 0.2, 0]}
         touches={panTouches}
       />
+      <FramedCamera controlsRef={controlsRef} />
       <PieceDrag
         rootRef={rootRef}
         controlsRef={controlsRef}
@@ -483,7 +494,7 @@ export function NumberLineLab3D({
   return (
     <StageCanvas
       clearColor="#e0f2fe"
-      camera={{ position: [0, 8.4, 12.4], fov: 34, near: 0.1, far: 90 }}
+      camera={{ position: [0, 18, 16], fov: 42, near: 0.1, far: 220 }}
     >
       <Scene
         position={position}

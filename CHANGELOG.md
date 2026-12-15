@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Changed
+
+- Show 2 − 3 keeps the subtraction story in the expression. It starts as 2 + 0 + 0 + 0 = +2, and after the three yellow chips come off the rings it lands on 2 − 3 = −1.
+- Number line labels are larger, and the camera looks down on the board so −10 through 10 stay in view.
+
 ### Added
 
 - Two-Color Counter Mat opens on a 3D mat. Students drag yellow +1 chips and red −1 chips, flip them, and stack them. A yellow and a red that touch snap into a zero pair marked with a 0, and those pairs can be cleared. Adding zero pairs is how you subtract. Simple view keeps the original mat.

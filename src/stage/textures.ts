@@ -60,12 +60,13 @@ export function feltTexture(fill: string, fiber: string): Texture {
 export function inkLabelTexture(
   text: string,
   ink: string,
-  options?: { width?: number; height?: number; font?: string },
+  options?: { width?: number; height?: number; font?: string; stroke?: string },
 ): Texture {
   const width = options?.width ?? 256
   const height = options?.height ?? 128
   const font = options?.font ?? '700 84px system-ui, sans-serif'
-  const key = `label:${text}:${ink}:${width}:${height}:${font}`
+  const stroke = options?.stroke ?? ''
+  const key = `label:${text}:${ink}:${width}:${height}:${font}:${stroke}`
   const cached = cache.get(key)
   if (cached) return cached
   const canvas = document.createElement('canvas')
@@ -74,11 +75,19 @@ export function inkLabelTexture(
   const ctx = canvas.getContext('2d')
   if (!ctx) return canvasTexture(canvas)
   ctx.clearRect(0, 0, width, height)
-  ctx.fillStyle = ink
   ctx.font = font
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(text, width / 2, height / 2 + height * 0.02)
+  const x = width / 2
+  const y = height / 2 + height * 0.02
+  if (stroke) {
+    ctx.lineWidth = Math.max(8, height * 0.06)
+    ctx.strokeStyle = stroke
+    ctx.lineJoin = 'round'
+    ctx.strokeText(text, x, y)
+  }
+  ctx.fillStyle = ink
+  ctx.fillText(text, x, y)
   const texture = canvasTexture(canvas)
   cache.set(key, texture)
   return texture

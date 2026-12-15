@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  TICK_SPACING,
   arcHeight,
+  cameraElevationDegrees,
+  lineCamera,
   plateFor,
   platePalette,
   previewJump,
@@ -51,6 +54,21 @@ describe('number line lab', () => {
   it('raises longer jumps higher', () => {
     expect(arcHeight(4)).toBeGreaterThan(arcHeight(1))
     expect(arcHeight(-4)).toBe(arcHeight(4))
+  })
+
+  it('looks down on the whole line from a phone and a tablet', () => {
+    for (const [width, height] of [
+      [390, 440],
+      [1024, 520],
+    ] as const) {
+      const camera = lineCamera(width, height)
+      expect(cameraElevationDegrees(camera.position)).toBeGreaterThan(45)
+      const aspect = width / height
+      const vHalf = ((camera.fov / 2) * Math.PI) / 180
+      const hHalf = Math.atan(Math.tan(vHalf) * aspect)
+      const halfWidth = camera.distance * Math.tan(hHalf)
+      expect(halfWidth).toBeGreaterThan(10 * TICK_SPACING + 0.8)
+    }
   })
 
   it('keeps number plates readable', () => {
