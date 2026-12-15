@@ -21,41 +21,47 @@ describe('CounterMat', () => {
     const user = userEvent.setup()
     render(<Harness />)
 
-    expect(screen.getByRole('status')).toHaveTextContent(/value is zero/i)
-    await user.click(screen.getByRole('button', { name: 'Add a yellow +1' }))
-    await user.click(screen.getByRole('button', { name: 'Add a red \u22121' }))
-    expect(screen.getByText('(+1) + (\u22121) = 0')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(/No zero pairs yet/)
+    expect(screen.getByRole('status')).toHaveTextContent(/The mat is empty/)
+    expect(screen.getByText('Yellow = positive (+)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add a yellow +' }))
+    await user.click(screen.getByRole('button', { name: 'Add a red \u2212' }))
+    expect(screen.getByText('1 + (\u22121) = 0')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /1 zero pair cancels out/,
+    )
 
     await user.click(screen.getByRole('button', { name: 'Add a zero pair' }))
-    expect(screen.getByRole('status')).toHaveTextContent(
-      /1 zero pair is on the mat/,
-    )
-    expect(screen.getByText('(+2) + (\u22122) = 0')).toBeInTheDocument()
+    expect(screen.getByText(/Added a zero pair/)).toBeInTheDocument()
+    expect(screen.getByText('2 + (\u22122) = 0')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Clear zero pairs' }))
-    expect(screen.getByRole('status')).toHaveTextContent(/Cleared 1 zero pair/)
+    expect(screen.getByText(/Cleared 1 zero pair/)).toBeInTheDocument()
   })
 
   it('shows 2 − 3 as a story, not as five plus negative three', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     await user.click(screen.getByRole('button', { name: 'Show 2 \u2212 3' }))
-    expect(screen.getByText('2 + 0 + 0 + 0 = +2')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(/not the answer yet/)
-    await user.click(
-      screen.getByRole('button', { name: /Yellow \+1 3, in a zero pair/ }),
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Start with 2 yellow chips.',
     )
-    await user.click(screen.getByRole('button', { name: 'Put this chip away' }))
-    expect(screen.getByText('2 \u2212 1 + 0 + 0 = +1')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/only have 2/)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '1 red chip is left. So 2 \u2212 3 = \u22121.',
+    )
+    expect(screen.getByText('2 \u2212 3 = \u22121')).toBeInTheDocument()
   })
 
   it('flips the selected chip', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    await user.click(screen.getByRole('button', { name: 'Add a yellow +1' }))
+    await user.click(screen.getByRole('button', { name: 'Add a yellow +' }))
     await user.click(screen.getByRole('button', { name: 'Flip this chip' }))
-    expect(screen.getByText('(+0) + (\u22121) = \u22121')).toBeInTheDocument()
+    expect(screen.getByText('\u22121')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(/red/)
   })
 
@@ -63,9 +69,9 @@ describe('CounterMat', () => {
     const user = userEvent.setup()
     render(<Harness />)
     await user.click(screen.getByRole('button', { name: 'Simple view' }))
-    await user.click(screen.getByRole('button', { name: 'Add a yellow +1' }))
-    await user.click(screen.getByRole('button', { name: 'Add a red \u22121' }))
-    expect(screen.getByText('(+1) + (\u22121) = 0')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add a yellow +' }))
+    await user.click(screen.getByRole('button', { name: 'Add a red \u2212' }))
+    expect(screen.getByText('1 + (\u22121) = 0')).toBeInTheDocument()
     expect(screen.getByText(/1 zero pair cancels out/i)).toBeInTheDocument()
   })
 

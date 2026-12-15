@@ -39,9 +39,9 @@ export const countersEntry: ToolEntry<CountersState> = {
   },
   path: '/tools/counters',
   blurb:
-    'Drag yellow +1 chips and red \u22121 chips on a 3D mat. Touch them together to make a zero pair.',
+    'Drag yellow positive chips and red negative chips. One yellow and one red make zero.',
   intro:
-    'Yellow chips are positive 1. Red chips are negative 1. Drag a yellow chip and a red chip together and they make a zero pair. To subtract, add zero pairs, then take yellow chips away. Simple view keeps the original mat.',
+    'A yellow chip is positive. A red chip is negative. One yellow and one red make zero. Show 2 \u2212 3 walks through subtraction one step at a time. Simple view uses the same words.',
 }
 
 export const numberLineEntry: ToolEntry<NumberLineState> = {

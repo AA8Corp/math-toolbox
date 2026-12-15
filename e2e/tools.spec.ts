@@ -16,15 +16,16 @@ test.describe('tools', () => {
       page.getByRole('heading', { level: 1, name: 'Two-Color Counter Mat' }),
     ).toBeVisible()
     await expect(page.locator('canvas')).toBeVisible({ timeout: 60_000 })
-    await page.getByRole('button', { name: 'Add a yellow +1' }).click()
-    await page.getByRole('button', { name: 'Add a red \u22121' }).click()
-    await expect(page.getByText('(+1) + (\u22121) = 0')).toBeVisible()
+    await page.getByRole('button', { name: 'Add a yellow +' }).click()
+    await page.getByRole('button', { name: 'Add a red \u2212' }).click()
+    await expect(page.getByText('1 + (\u22121) = 0')).toBeVisible()
+    await expect(page.getByText('Yellow = positive (+)')).toBeVisible()
     await page.getByRole('button', { name: 'Add a zero pair' }).click()
     await expect(page.getByRole('status')).toContainText(/zero pair/i)
 
     await page.getByRole('button', { name: 'Simple view' }).click()
-    await page.getByRole('button', { name: 'Add a yellow +1' }).click()
-    await page.getByRole('button', { name: 'Add a red \u22121' }).click()
+    await page.getByRole('button', { name: 'Add a yellow +' }).click()
+    await page.getByRole('button', { name: 'Add a red \u2212' }).click()
     await expect(page.getByText(/1 zero pair cancels out/i)).toBeVisible()
   })
 

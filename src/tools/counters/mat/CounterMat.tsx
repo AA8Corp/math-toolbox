@@ -5,9 +5,10 @@ import { playStageSound } from '../../../stage/sounds'
 import { usePrefersReducedMotion } from '../../../stage/usePrefersReducedMotion'
 import { canvasWebGLAvailable } from '../../../stage/webgl'
 import type { ToolAction } from '../../../types'
-import { CountersTool } from '../CountersTool'
-import { MAX_COUNTERS, type CountersState } from '../counters'
+import { CounterKey, CountersTool } from '../CountersTool'
+import { MAX_COUNTERS, counterCount, type CountersState } from '../counters'
 import {
+  asCounters,
   chipLabel,
   counterMatInitialState,
   counterMatReducer,
@@ -16,6 +17,7 @@ import {
   zeroPairCount,
   type CounterMatAction,
 } from './counterMat'
+import { storyBeat } from './subtractStory'
 
 const CounterMat3D = lazy(() =>
   import('./CounterMat3D').then((module) => ({
@@ -45,6 +47,10 @@ export function CounterMat({
   }, [mat.sound, mat.soundNonce, soundOn])
 
   const send = (action: CounterMatAction) => sendMat(action)
+  const beat = mat.lesson ? storyBeat(mat.lesson.step) : null
+  const count = counterCount(asCounters(mat.chips))
+  const headline = beat ? beat.sentence : count
+  const done = storyIsDone(mat)
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -77,13 +83,13 @@ export function CounterMat({
               disabled={full}
               onClick={() => send({ type: 'add', color: 'positive' })}
             >
-              Add a yellow +1
+              Add a yellow +
             </StageButton>
             <StageButton
               disabled={full}
               onClick={() => send({ type: 'add', color: 'negative' })}
             >
-              Add a red {'\u2212'}1
+              Add a red {'\u2212'}
             </StageButton>
             <StageButton
               disabled={mat.chips.length + 2 > MAX_COUNTERS}
@@ -122,26 +128,28 @@ export function CounterMat({
             className="flex min-w-0 flex-col gap-3"
           >
             <p
-              className={`text-4xl font-semibold tracking-tight break-words sm:text-5xl ${
-                storyIsDone(mat)
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className={`text-3xl font-semibold tracking-tight break-words sm:text-4xl ${
+                done
                   ? 'rounded-2xl border-2 border-lime-700 bg-lime-100 px-4 py-3'
                   : ''
               }`}
             >
-              {displayEquation(mat)}
+              {headline}
             </p>
-            <p
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-              className={`rounded-2xl border-2 px-4 py-3 text-lg leading-snug font-semibold ${
-                storyIsDone(mat)
-                  ? 'border-lime-700 bg-lime-100'
-                  : 'border-amber-700 bg-amber-100'
-              }`}
-            >
-              {mat.announcement}
-            </p>
+            {beat ? <p className="text-xl font-semibold">{count}</p> : null}
+            <p className="text-lg">{displayEquation(mat)}</p>
+            <CounterKey />
+            {beat && !done ? (
+              <StageButton tone="strong" onClick={() => send({ type: 'next' })}>
+                Next
+              </StageButton>
+            ) : null}
+            {mat.announcement !== headline ? (
+              <p className="text-base">{mat.announcement}</p>
+            ) : null}
             <div className="relative h-[440px] w-full touch-none overflow-hidden overscroll-none rounded-3xl bg-[#fff7ed] shadow-lg ring-1 ring-amber-300 select-none sm:h-[520px]">
               <StageBoundary
                 fallback={
@@ -209,12 +217,6 @@ export function CounterMat({
                     onClick={() => send({ type: 'select', id: chip.id })}
                   >
                     {chipLabel(chip, mat.chips)}
-                    {mat.lesson?.takeIds.includes(chip.id)
-                      ? ', take this away'
-                      : ''}
-                    {mat.lesson?.startIds.includes(chip.id)
-                      ? ', part of the start'
-                      : ''}
                   </StageButton>
                 ))}
               </div>

@@ -9,7 +9,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
-- Show 2 − 3 keeps the subtraction story in the expression. It starts as 2 + 0 + 0 + 0 = +2, and after the three yellow chips come off the rings it lands on 2 − 3 = −1.
+- Counter chips show a big + or −. The count is written in plain words, with a smaller equation such as 5 + (−3) = 2. Show 2 − 3 is a Next-button story that ends at 2 − 3 = −1.
 - Number line labels are larger, and the camera looks down on the board so −10 through 10 stay in view.
 
 ### Added

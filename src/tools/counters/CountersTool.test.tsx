@@ -15,15 +15,20 @@ describe('CountersTool', () => {
     const user = userEvent.setup()
     render(<Harness />)
 
-    await user.click(screen.getByRole('button', { name: 'Add a yellow +1' }))
-    await user.click(screen.getByRole('button', { name: 'Add a red \u22121' }))
+    await user.click(screen.getByRole('button', { name: 'Add a yellow +' }))
+    await user.click(screen.getByRole('button', { name: 'Add a red \u2212' }))
 
-    expect(screen.getByText('(+1) + (\u22121) = 0')).toBeInTheDocument()
-    expect(screen.getByText(/1 zero pair cancels out/i)).toBeInTheDocument()
+    expect(screen.getByText('1 + (\u22121) = 0')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        '1 yellow, 1 red. 1 zero pair cancels out. Nothing left, so the value is 0.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Yellow = positive (+)')).toBeInTheDocument()
 
     await user.click(
-      screen.getByRole('button', { name: 'Remove yellow positive counter' }),
+      screen.getByRole('button', { name: 'Remove a yellow chip' }),
     )
-    expect(screen.getByText(/the value is negative 1/i)).toBeInTheDocument()
+    expect(screen.getByText('1 red. The value is \u22121.')).toBeInTheDocument()
   })
 })

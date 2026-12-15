@@ -1,59 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import {
-  storyEquation,
-  storyIntact,
-  storyStep,
-  type SubtractStory,
-} from './subtractStory'
+import { STORY_LAST, storyBeat, storyDone } from './subtractStory'
 
-const story: SubtractStory = {
-  start: 2,
-  take: 3,
-  startIds: [1, 2],
-  takeIds: [3, 5, 7],
-  redIds: [4, 6, 8],
-}
-
-describe('2 − 3 subtraction story', () => {
-  it('writes the start and each zero pair as +0', () => {
-    expect(storyEquation(story, 0)).toBe('2 + 0 + 0 + 0 = +2')
-    expect(storyStep(story, 0).announcement).toMatch(/not the answer yet/)
-    expect(storyStep(story, 0).done).toBe(false)
+describe('Show 2 − 3 story', () => {
+  it('starts with 2 yellow chips', () => {
+    expect(storyBeat(0).sentence).toBe('Start with 2 yellow chips.')
+    expect(storyBeat(0).equation).toBe('2')
+    expect(storyBeat(0).done).toBe(false)
   })
 
-  it('shows the take-away one chip at a time', () => {
-    expect(storyEquation(story, 1)).toBe('2 \u2212 1 + 0 + 0 = +1')
-    expect(storyEquation(story, 2)).toBe('2 \u2212 2 + 0 = 0')
+  it('says you cannot take away 3 yet', () => {
+    expect(storyBeat(1).sentence).toMatch(/only have 2/)
+    expect(storyBeat(1).equation).toBe('2')
   })
 
-  it('lands on 2 − 3 = −1 and celebrates', () => {
-    const done = storyStep(story, 3)
-    expect(done.equation).toBe('2 \u2212 3 = \u22121')
-    expect(done.announcement).toBe('Yes! 2 \u2212 3 = \u22121.')
-    expect(done.done).toBe(true)
-    expect(done.sound).toBe('success')
+  it('adds a zero pair without changing the 2', () => {
+    const beat = storyBeat(2)
+    expect(beat.sentence).toMatch(/zero pair/)
+    expect(beat.sentence).toMatch(/still have 2/)
+    expect(beat.equation).toBe('3 + (\u22121) = 2')
   })
 
-  it('stays intact only while the start and the red chips remain', () => {
-    const chips = [1, 2, 3, 4, 5, 6, 7, 8].map((id) => ({ id }))
-    expect(storyIntact(story, chips)).toBe(true)
-    expect(
-      storyIntact(
-        story,
-        chips.filter((chip) => chip.id !== 3),
-      ),
-    ).toBe(true)
-    expect(
-      storyIntact(
-        story,
-        chips.filter((chip) => chip.id !== 1),
-      ),
-    ).toBe(false)
-    expect(
-      storyIntact(
-        story,
-        chips.filter((chip) => chip.id !== 4),
-      ),
-    ).toBe(false)
+  it('takes the yellow chips away and lands on 2 − 3 = −1', () => {
+    expect(storyBeat(3).sentence).toBe('Take away the 3 yellow chips.')
+    expect(storyBeat(3).equation).toBe('2 \u2212 3 = \u22121')
+    const last = storyBeat(STORY_LAST)
+    expect(last.sentence).toBe('1 red chip is left. So 2 \u2212 3 = \u22121.')
+    expect(last.equation).toBe('2 \u2212 3 = \u22121')
+    expect(last.done).toBe(true)
+    expect(last.sound).toBe('success')
+    expect(storyDone(STORY_LAST)).toBe(true)
+    expect(storyDone(0)).toBe(false)
   })
 })

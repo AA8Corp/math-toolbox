@@ -47,9 +47,9 @@ describe('counter mat', () => {
       color: 'positive',
     })
     const both = counterMatReducer(yellow, { type: 'add', color: 'negative' })
-    expect(matEquation(both)).toBe('(+1) + (\u22121) = 0')
+    expect(matEquation(both)).toBe('1 + (\u22121) = 0')
     expect(zeroPairCount(both.chips)).toBe(0)
-    expect(both.announcement).toMatch(/No zero pairs yet/)
+    expect(both.announcement).toBe('Added a red chip.')
     expect(counterMatInitialState.chips).toEqual([])
 
     const red = both.chips.find((chip) => chip.color === 'negative')
@@ -61,7 +61,7 @@ describe('counter mat', () => {
     })
     expect(zeroPairCount(paired.chips)).toBe(1)
     expect(paired.announcement).toMatch(/made a zero pair/)
-    expect(matEquation(paired)).toBe('(+1) + (\u22121) = 0')
+    expect(matEquation(paired)).toBe('1 + (\u22121) = 0')
     expect(NUDGE_STEP).toBeGreaterThan(0)
   })
 
@@ -71,11 +71,11 @@ describe('counter mat', () => {
       color: 'positive',
     })
     const withPair = counterMatReducer(start, { type: 'addPair' })
-    expect(matEquation(withPair)).toBe('(+2) + (\u22121) = +1')
+    expect(matEquation(withPair)).toBe('2 + (\u22121) = 1')
     expect(zeroPairCount(withPair.chips)).toBe(1)
     const cleared = counterMatReducer(withPair, { type: 'clearPairs' })
     expect(cleared.chips).toHaveLength(1)
-    expect(matEquation(cleared)).toBe('(+1) + (\u22120) = +1')
+    expect(matEquation(cleared)).toBe('1')
     expect(cleared.announcement).toMatch(/Cleared 1 zero pair/)
   })
 
@@ -87,7 +87,7 @@ describe('counter mat', () => {
     const id = added.chips[0]?.id ?? 0
     const flipped = counterMatReducer(added, { type: 'flip', id })
     expect(flipped.chips[0]?.color).toBe('negative')
-    expect(matEquation(flipped)).toBe('(+0) + (\u22121) = \u22121')
+    expect(matEquation(flipped)).toBe('\u22121')
     expect(flipped.announcement).toMatch(/Flipped it to a red/)
   })
 
@@ -122,34 +122,41 @@ describe('counter mat', () => {
     expect(plan.pairWith).toBeNull()
   })
 
-  it('tells 2 − 3 without calling +2 the answer', () => {
+  it('walks through 2 − 3 with Next and ends on one red chip', () => {
     let state = counterMatReducer(counterMatInitialState, { type: 'example' })
-    expect(displayEquation(state)).toBe('2 + 0 + 0 + 0 = +2')
-    expect(state.announcement).toMatch(/not the answer yet/)
-    expect(matEquation(state)).toBe('(+5) + (\u22123) = +2')
-    expect(zeroPairCount(state.chips)).toBe(3)
+    expect(state.announcement).toBe('Start with 2 yellow chips.')
+    expect(displayEquation(state)).toBe('2')
+    expect(state.chips).toHaveLength(2)
     expect(storyIsDone(state)).toBe(false)
 
-    const takeIds = [...(state.lesson?.takeIds ?? [])]
-    expect(takeIds).toHaveLength(3)
-    const equations = [
-      '2 \u2212 1 + 0 + 0 = +1',
-      '2 \u2212 2 + 0 = 0',
-      '2 \u2212 3 = \u22121',
-    ]
-    takeIds.forEach((id, index) => {
-      state = counterMatReducer(state, { type: 'remove', id })
-      expect(displayEquation(state)).toBe(equations[index])
-    })
+    state = counterMatReducer(state, { type: 'next' })
+    expect(state.announcement).toMatch(/only have 2/)
+    expect(state.chips).toHaveLength(2)
+
+    state = counterMatReducer(state, { type: 'next' })
+    expect(state.announcement).toMatch(/zero pair/)
+    expect(displayEquation(state)).toBe('3 + (\u22121) = 2')
+    expect(zeroPairCount(state.chips)).toBe(1)
+    expect(state.chips).toHaveLength(4)
+
+    state = counterMatReducer(state, { type: 'next' })
+    expect(state.announcement).toBe('Take away the 3 yellow chips.')
+    expect(state.chips).toHaveLength(1)
+    expect(state.chips[0]?.color).toBe('negative')
+
+    state = counterMatReducer(state, { type: 'next' })
+    expect(state.announcement).toBe(
+      '1 red chip is left. So 2 \u2212 3 = \u22121.',
+    )
+    expect(displayEquation(state)).toBe('2 \u2212 3 = \u22121')
     expect(storyIsDone(state)).toBe(true)
-    expect(state.announcement).toBe('Yes! 2 \u2212 3 = \u22121.')
     expect(state.sound).toBe('success')
-    expect(matEquation(state)).toBe('(+2) + (\u22123) = \u22121')
+    expect(counterMatReducer(state, { type: 'next' })).toBe(state)
   })
 
-  it('stops the 2 − 3 story if a starting chip is removed', () => {
+  it('stops the 2 − 3 story if a chip is removed', () => {
     const shown = counterMatReducer(counterMatInitialState, { type: 'example' })
-    const startId = shown.lesson?.startIds[0] ?? 0
+    const startId = shown.chips[0]?.id ?? 0
     const stopped = counterMatReducer(shown, { type: 'remove', id: startId })
     expect(stopped.lesson).toBeNull()
     expect(stopped.announcement).toMatch(/story stopped/)

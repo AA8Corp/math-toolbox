@@ -58,8 +58,10 @@ function ChipView({
     chip.color === 'positive' ? chipPalette.negative : chipPalette.positive
   const label = useMemo(
     () =>
-      inkLabelTexture(chip.color === 'positive' ? '+1' : '\u22121', color.ink, {
-        font: '800 92px system-ui, sans-serif',
+      inkLabelTexture(chip.color === 'positive' ? '+' : '\u2212', color.ink, {
+        font: '900 180px system-ui, sans-serif',
+        width: 256,
+        height: 256,
       }),
     [chip.color, color.ink],
   )

@@ -1,18 +1,11 @@
-import { spokenInteger } from '../../../common/integers'
 import type { StageSound } from '../../../stage/sounds'
 import {
   MAX_COUNTERS,
   counterEquation,
-  counterSummary,
   type CounterColor,
   type CountersState,
 } from '../counters'
-import {
-  removedTakeCount,
-  storyIntact,
-  storyStep,
-  type SubtractStory,
-} from './subtractStory'
+import { storyBeat, storyDone } from './subtractStory'
 
 export const CHIP_RADIUS = 0.46
 export const PAIR_REACH = 0.9
@@ -43,8 +36,8 @@ export interface CounterMatState {
   chips: Chip[]
   nextId: number
   selectedId: number | null
-  /** Set while Show 2 − 3 is in progress. Null in free play. */
-  lesson: SubtractStory | null
+  /** Step of Show 2 − 3. Null in free play. */
+  lesson: { step: number } | null
   announcement: string
   sound: StageSound
   soundNonce: number
@@ -63,6 +56,7 @@ export type CounterMatAction =
   | { type: 'clearPairs' }
   | { type: 'reset' }
   | { type: 'example' }
+  | { type: 'next' }
 
 export interface Placement {
   x: number
@@ -73,7 +67,7 @@ export interface Placement {
 }
 
 const OPENING =
-  'The mat is empty. The value is zero. Add a yellow chip for +1 or a red chip for \u22121. Drag them together to make a zero pair.'
+  'The mat is empty. The value is 0. Add a yellow chip for positive, or a red chip for negative. One yellow and one red make zero.'
 
 export const counterMatInitialState: CounterMatState = {
   chips: [],
@@ -136,19 +130,15 @@ export function matEquation(state: CounterMatState): string {
   return counterEquation(asCounters(state.chips))
 }
 
-/** The big expression. A subtraction story does not use the raw chip totals. */
+/** The smaller equation. During Show 2 − 3 it follows the story. */
 export function displayEquation(state: CounterMatState): string {
-  if (!state.lesson || !storyIntact(state.lesson, state.chips)) {
-    return matEquation(state)
-  }
-  return storyStep(state.lesson, removedTakeCount(state.lesson, state.chips))
-    .equation
+  if (!state.lesson) return matEquation(state)
+  return storyBeat(state.lesson.step).equation
 }
 
 export function storyIsDone(state: CounterMatState): boolean {
-  if (!state.lesson || !storyIntact(state.lesson, state.chips)) return false
-  return storyStep(state.lesson, removedTakeCount(state.lesson, state.chips))
-    .done
+  if (!state.lesson) return false
+  return storyDone(state.lesson.step)
 }
 
 export function zeroPairCount(chips: Chip[]): number {
@@ -172,7 +162,7 @@ export function stackHeight(chips: Chip[], chip: Chip): number {
 export function chipLabel(chip: Chip, chips: Chip[]): string {
   const same = chips.filter((item) => item.color === chip.color)
   const index = same.findIndex((item) => item.id === chip.id) + 1
-  const name = chip.color === 'positive' ? 'Yellow +1' : 'Red \u22121'
+  const name = chip.color === 'positive' ? 'Yellow +' : 'Red \u2212'
   const pair = chip.pairId !== null ? ', in a zero pair' : ''
   const height = stackHeight(chips, chip)
   const pile = height > 0 ? `, stacked ${height + 1} high` : ''
@@ -184,19 +174,7 @@ function opposite(color: CounterColor): CounterColor {
 }
 
 function colorName(color: CounterColor): string {
-  return color === 'positive' ? 'yellow +1' : 'red \u22121'
-}
-
-function pairSentence(chips: Chip[]): string {
-  const pairs = zeroPairCount(chips)
-  const value = spokenInteger(counterSummary(asCounters(chips)).value)
-  const pairText =
-    pairs === 0
-      ? 'No zero pairs yet.'
-      : pairs === 1
-        ? '1 zero pair is on the mat.'
-        : `${pairs} zero pairs are on the mat.`
-  return `${pairText} The value is ${value}.`
+  return color === 'positive' ? 'yellow' : 'red'
 }
 
 function withSound(
@@ -205,7 +183,7 @@ function withSound(
   sound: StageSound,
   chips: Chip[] = state.chips,
   selectedId: number | null = state.selectedId,
-  lesson: SubtractStory | null = state.lesson,
+  lesson: { step: number } | null = state.lesson,
 ): CounterMatState {
   return {
     ...state,
@@ -397,22 +375,11 @@ function place(
   const chips = applyPlacement(state.chips, id, x, z)
   const moved = chips.find((item) => item.id === id)
   const paired = moved?.pairId !== null
-  if (state.lesson && storyIntact(state.lesson, chips)) {
-    const step = storyStep(state.lesson, removedTakeCount(state.lesson, chips))
-    return withSound(
-      state,
-      step.announcement,
-      paired ? 'pair' : soundIfAlone,
-      chips,
-      id,
-      state.lesson,
-    )
-  }
+  const stopped = state.lesson ? STORY_STOPPED : ''
   return withSound(
     state,
-    paired
-      ? `A yellow and a red made a zero pair. ${pairSentence(chips)}`
-      : `${aloneText} ${pairSentence(chips)}`,
+    (paired ? 'A yellow chip and a red chip made a zero pair.' : aloneText) +
+      stopped,
     paired ? 'pair' : soundIfAlone,
     chips,
     id,
@@ -438,8 +405,8 @@ function addChip(state: CounterMatState, color: CounterColor): CounterMatState {
   return withSound(
     { ...state, nextId: id + 1 },
     (paired
-      ? `Added a ${colorName(color)} and it made a zero pair. ${pairSentence(chips)}`
-      : `Added a ${colorName(color)}. ${pairSentence(chips)}`) + stopped,
+      ? `Added a ${colorName(color)} chip, and it made a zero pair.`
+      : `Added a ${colorName(color)} chip.`) + stopped,
     paired ? 'pair' : 'pop',
     chips,
     id,
@@ -479,7 +446,7 @@ function addPair(state: CounterMatState): CounterMatState {
   const stopped = state.lesson ? STORY_STOPPED : ''
   return withSound(
     { ...state, nextId: redId + 1 },
-    `Added a zero pair. ${pairSentence(chips)}${stopped}`,
+    `Added a zero pair.${stopped}`,
     'pair',
     chips,
     yellowId,
@@ -487,41 +454,57 @@ function addPair(state: CounterMatState): CounterMatState {
   )
 }
 
-function exampleSetup(nextId: number): {
-  chips: Chip[]
-  lesson: SubtractStory
-} {
-  const startIds = [nextId, nextId + 1]
-  const takeIds = [nextId + 2, nextId + 4, nextId + 6]
-  const redIds = [nextId + 3, nextId + 5, nextId + 7]
-  const chips: Chip[] = startIds.map((id, index) => ({
-    id,
-    color: 'positive',
-    ...slotPosition(index),
-    pairId: null,
-  }))
-  takeIds.forEach((yellowId, index) => {
-    const redId = redIds[index] ?? yellowId + 1
-    const anchors = pairAnchors(-1.8 + index * 1.8, 1.55)
-    chips.push({
-      id: yellowId,
-      color: 'positive',
-      x: anchors.positive.x,
-      z: anchors.positive.z,
-      pairId: redId,
-    })
-    chips.push({
-      id: redId,
-      color: 'negative',
-      x: anchors.negative.x,
-      z: anchors.negative.z,
-      pairId: yellowId,
-    })
-  })
-  return {
-    chips,
-    lesson: { start: 2, take: 3, startIds, takeIds, redIds },
+function storyChips(step: number, nextId: number): Chip[] {
+  if (step <= 1) {
+    return [0, 1].map((index) => ({
+      id: nextId + index,
+      color: 'positive' as const,
+      ...slotPosition(index),
+      pairId: null,
+    }))
   }
+  if (step === 2) {
+    const anchors = pairAnchors(0, 1.2)
+    const pairYellow = nextId + 2
+    const pairRed = nextId + 3
+    return [
+      {
+        id: nextId,
+        color: 'positive',
+        ...slotPosition(0),
+        pairId: null,
+      },
+      {
+        id: nextId + 1,
+        color: 'positive',
+        ...slotPosition(1),
+        pairId: null,
+      },
+      {
+        id: pairYellow,
+        color: 'positive',
+        x: anchors.positive.x,
+        z: anchors.positive.z,
+        pairId: pairRed,
+      },
+      {
+        id: pairRed,
+        color: 'negative',
+        x: anchors.negative.x,
+        z: anchors.negative.z,
+        pairId: pairYellow,
+      },
+    ]
+  }
+  return [
+    {
+      id: nextId,
+      color: 'negative',
+      x: 0,
+      z: 0,
+      pairId: null,
+    },
+  ]
 }
 
 export function counterMatReducer(
@@ -588,7 +571,7 @@ export function counterMatReducer(
         chip.x,
         chip.z,
         'flip',
-        `Flipped it to a ${colorName(opposite(chip.color))}.`,
+        `Flipped it to a ${colorName(opposite(chip.color))} chip.`,
       )
       if (!state.lesson) return next
       return { ...next, announcement: `${next.announcement}${STORY_STOPPED}` }
@@ -603,22 +586,10 @@ export function counterMatReducer(
         )
       const selectedId =
         state.selectedId === action.id ? null : state.selectedId
-      const lesson = state.lesson
-      if (lesson && storyIntact(lesson, chips)) {
-        const step = storyStep(lesson, removedTakeCount(lesson, chips))
-        return withSound(
-          state,
-          step.announcement,
-          step.sound,
-          chips,
-          selectedId,
-          lesson,
-        )
-      }
-      const stopped = lesson ? STORY_STOPPED : ''
+      const stopped = state.lesson ? STORY_STOPPED : ''
       return withSound(
         state,
-        `Took a chip away. ${pairSentence(chips)}${stopped}`,
+        `Took a chip away.${stopped}`,
         'pop',
         chips,
         selectedId,
@@ -640,7 +611,7 @@ export function counterMatReducer(
       const stopped = state.lesson ? STORY_STOPPED : ''
       return withSound(
         state,
-        `Cleared ${label}. The value is ${spokenInteger(counterSummary(asCounters(chips)).value)}.${stopped}`,
+        `Cleared ${label}.${stopped}`,
         'clear',
         chips,
         selectedGone ? null : state.selectedId,
@@ -653,21 +624,35 @@ export function counterMatReducer(
       return {
         ...counterMatInitialState,
         nextId: state.nextId,
-        announcement: 'The mat is clear. The value is zero.',
+        announcement: 'The mat is clear. The value is 0.',
         sound: 'clear',
         soundNonce: state.soundNonce + 1,
       }
     }
     case 'example': {
-      const { chips, lesson } = exampleSetup(state.nextId)
-      const step = storyStep(lesson, 0)
+      const chips = storyChips(0, state.nextId)
+      const beat = storyBeat(0)
       return withSound(
         { ...state, nextId: state.nextId + chips.length },
-        step.announcement,
-        step.sound,
+        beat.sentence,
+        beat.sound,
         chips,
-        chips[0]?.id ?? null,
-        lesson,
+        null,
+        { step: 0 },
+      )
+    }
+    case 'next': {
+      if (!state.lesson || storyDone(state.lesson.step)) return state
+      const step = state.lesson.step + 1
+      const chips = storyChips(step, state.nextId)
+      const beat = storyBeat(step)
+      return withSound(
+        { ...state, nextId: state.nextId + chips.length },
+        beat.sentence,
+        beat.sound,
+        chips,
+        null,
+        { step },
       )
     }
     default:
