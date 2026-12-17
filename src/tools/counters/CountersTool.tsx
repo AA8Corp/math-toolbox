@@ -3,12 +3,25 @@ import { actionButton, quietButton } from '../../common/styles'
 import { toolColors } from '../../common/toolColors'
 import {
   MAX_COUNTERS,
+  counterCount,
   counterEquation,
   counterSummary,
-  describeCounters,
   type CounterPiece,
   type CountersState,
 } from './counters'
+
+export function CounterKey() {
+  return (
+    <ul
+      aria-label="Color key"
+      className="flex flex-col gap-1 text-base font-semibold sm:flex-row sm:flex-wrap sm:gap-x-6"
+    >
+      <li>Yellow = positive (+)</li>
+      <li>Red = negative ({'\u2212'})</li>
+      <li>One yellow + one red = zero</li>
+    </ul>
+  )
+}
 
 function PieceButton({
   piece,
@@ -31,14 +44,10 @@ function PieceButton({
           ? toolColors.positiveEdge
           : toolColors.negativeEdge,
       }}
-      aria-label={
-        positive
-          ? 'Remove yellow positive counter'
-          : 'Remove red negative counter'
-      }
+      aria-label={positive ? 'Remove a yellow chip' : 'Remove a red chip'}
       onClick={() => dispatch({ type: 'remove', id: piece.id })}
     >
-      {positive ? '+1' : '\u22121'}
+      <span className="text-2xl leading-none">{positive ? '+' : '\u2212'}</span>
     </button>
   )
 }
@@ -55,12 +64,14 @@ export function CountersTool({
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-4xl font-semibold tracking-tight sm:text-5xl">
-        {counterEquation(state)}
+      <p
+        aria-live="polite"
+        className="text-3xl font-semibold tracking-tight break-words sm:text-4xl"
+      >
+        {counterCount(state)}
       </p>
-      <p aria-live="polite" className="max-w-3xl text-lg">
-        {describeCounters(state)}
-      </p>
+      <p className="text-lg">{counterEquation(state)}</p>
+      <CounterKey />
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <button
           type="button"
@@ -72,7 +83,7 @@ export function CountersTool({
           disabled={full}
           onClick={() => dispatch({ type: 'add', color: 'positive' })}
         >
-          Add a yellow +1
+          Add a yellow +
         </button>
         <button
           type="button"
@@ -84,7 +95,7 @@ export function CountersTool({
           disabled={full}
           onClick={() => dispatch({ type: 'add', color: 'negative' })}
         >
-          Add a red {'\u2212'}1
+          Add a red {'\u2212'}
         </button>
         <button
           type="button"
@@ -128,7 +139,7 @@ export function CountersTool({
         </h2>
         {summary.zeroPairs === 0 ? (
           <p className="text-ink-muted">
-            A yellow counter and a red counter cancel. None yet.
+            One yellow and one red make zero. None yet.
           </p>
         ) : (
           <ul className="flex flex-col gap-2" aria-label="Zero pairs">

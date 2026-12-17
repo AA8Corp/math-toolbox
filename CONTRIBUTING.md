@@ -49,6 +49,7 @@ CI sets `VITE_BASE=/math-toolbox/` for the Pages build. Leave it unset locally s
 src/
   pages/          Home, tool shell, not-found
   tools/          One folder per tool (pure reducer + component + tests)
+  stage/          Shared 3D table: touch gestures, lights, sound, canvas
   common/         Shared math helpers and colors
   schema/         Zod schema for the workbook manifest
   session/        sessions.json and the printed-id lockfile

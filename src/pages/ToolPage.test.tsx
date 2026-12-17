@@ -18,8 +18,8 @@ describe('ToolPage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Two-Color Counter Mat' }),
     ).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Add a yellow +1' }))
-    expect(screen.getByText(/the value is positive 1/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add a yellow +' }))
+    expect(screen.getByText('1 yellow. The value is 1.')).toBeInTheDocument()
   })
 
   it('starts a fresh tool when the route changes', async () => {
@@ -54,6 +54,8 @@ describe('ToolPage', () => {
         name: 'Interactive Number Line',
       }),
     ).toBeInTheDocument()
+    expect(screen.getByText('The point is at zero.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Simple view' }))
     expect(screen.getByRole('radio', { name: 'zero' })).toBeChecked()
   })
 })

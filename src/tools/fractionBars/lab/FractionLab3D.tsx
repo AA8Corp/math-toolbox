@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei/core/OrbitControls.js'
 import { RoundedBox } from '@react-three/drei/core/RoundedBox.js'
-import {
-  Plane,
-  Raycaster,
-  TOUCH,
-  Vector2,
-  Vector3,
-  type Group,
-  type MeshStandardMaterial,
-  type Object3D,
-} from 'three'
+import { type Group, type MeshPhysicalMaterial } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import { ToyLights } from '../../../stage/lights'
+import { orbitTouches } from '../../../stage/orbit'
+import { PieceDrag } from '../../../stage/PieceDrag'
+import { StageCanvas } from '../../../stage/StageCanvas'
+import { landingBounce } from '../../../stage/motion'
+import { blobTexture } from '../../../stage/textures'
 import {
   dragPreview,
   focusComparison,
@@ -30,17 +27,11 @@ import {
   worldX,
   worldZ,
 } from './layout'
-import { landingBounce, pixelRatioCap } from './motion'
 import { denomStyle } from './palette'
-import { blobTexture, blockLabelTexture, tableGrainTexture } from './textures'
+import { blockLabelTexture, tableGrainTexture } from './textures'
 
 function ignoreRaycast() {
   // Shadows, the table, and the gap marker are not blocks you can pick up.
-}
-
-function readDeviceMemory(): number | undefined {
-  const nav = navigator as Navigator & { deviceMemory?: number }
-  return typeof nav.deviceMemory === 'number' ? nav.deviceMemory : undefined
 }
 
 function TileMaterial({
@@ -54,7 +45,7 @@ function TileMaterial({
   selected: boolean
   reduceMotion: boolean
 }) {
-  const ref = useRef<MeshStandardMaterial>(null)
+  const ref = useRef<MeshPhysicalMaterial>(null)
   useFrame(({ clock }) => {
     const material = ref.current
     if (!material) return
@@ -74,11 +65,13 @@ function TileMaterial({
     material.emissiveIntensity = 0
   })
   return (
-    <meshStandardMaterial
+    <meshPhysicalMaterial
       ref={ref}
       color={color}
-      roughness={0.4}
-      metalness={0.05}
+      roughness={0.32}
+      metalness={0.02}
+      clearcoat={0.55}
+      clearcoatRoughness={0.28}
       emissive="#000000"
     />
   )
@@ -170,6 +163,33 @@ function BlockView({
             reduceMotion={reduceMotion}
           />
         </RoundedBox>
+        <mesh
+          position={[0, -BLOCK_HEIGHT / 2 + 0.03, 0]}
+          raycast={ignoreRaycast}
+        >
+          <boxGeometry args={[length * 0.9, 0.045, BLOCK_DEPTH * 0.78]} />
+          <meshBasicMaterial color="#1e1b4b" transparent opacity={0.35} />
+        </mesh>
+        {piece.denominator === 1 ? (
+          <group>
+            {[-1, 1].map((side) => (
+              <mesh
+                key={side}
+                position={[side * (length / 2 - 0.07), 0, 0]}
+                raycast={ignoreRaycast}
+              >
+                <boxGeometry
+                  args={[0.1, BLOCK_HEIGHT * 0.62, BLOCK_DEPTH * 0.62]}
+                />
+                <meshPhysicalMaterial
+                  color="#7c3aed"
+                  roughness={0.3}
+                  clearcoat={0.4}
+                />
+              </mesh>
+            ))}
+          </group>
+        ) : null}
         {label ? (
           <mesh
             position={[0, BLOCK_HEIGHT / 2 + 0.012, 0]}
@@ -222,18 +242,7 @@ function Room() {
   const shadow = useMemo(() => blobTexture(), [])
   return (
     <group>
-      <hemisphereLight color="#fff8ef" groundColor="#d8b4fe" intensity={0.7} />
-      <ambientLight intensity={0.28} />
-      <directionalLight
-        position={[4.2, 8.5, 3.2]}
-        intensity={1.35}
-        color="#fff7ed"
-      />
-      <directionalLight
-        position={[-5, 3.5, -2]}
-        intensity={0.42}
-        color="#e0e7ff"
-      />
+      <ToyLights />
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.48, 0]}
@@ -262,7 +271,7 @@ function Room() {
         position={[0, -0.2, 0]}
         raycast={ignoreRaycast}
       >
-        <meshStandardMaterial color="#d4c4fb" roughness={0.88} />
+        <meshStandardMaterial color="#6d28d9" roughness={0.72} />
       </RoundedBox>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
@@ -276,7 +285,7 @@ function Room() {
   )
 }
 
-function Gestures({
+function BlockDrag({
   pieces,
   blocksRef,
   controlsRef,
@@ -293,10 +302,16 @@ function Gestures({
   setPreview: (pieces: LabPiece[] | null) => void
   setLiftedId: (id: string | null) => void
 }) {
-  const { camera, gl } = useThree()
   const piecesRef = useRef(pieces)
   const onSelectRef = useRef(onSelect)
   const onPlaceRef = useRef(onPlace)
+  const dragRef = useRef<{
+    id: string
+    offset: number
+    laneOffset: number
+    rawX: number
+    rawZ: number
+  } | null>(null)
 
   useEffect(() => {
     piecesRef.current = pieces
@@ -304,158 +319,50 @@ function Gestures({
     onPlaceRef.current = onPlace
   }, [onPlace, onSelect, pieces])
 
-  useEffect(() => {
-    const el = gl.domElement
-    const pointers = new Set<number>()
-    const raycaster = new Raycaster()
-    const pointer = new Vector2()
-    const hit = new Vector3()
-    const plane = new Plane(new Vector3(0, 1, 0), 0)
-    let drag: {
-      id: string
-      pointerId: number
-      sx: number
-      sy: number
-      moved: boolean
-      offset: number
-      laneOffset: number
-      rawX: number
-      rawZ: number
-    } | null = null
-
-    const pieceIdFrom = (object: Object3D): string | null => {
-      let current: Object3D | null = object
-      while (current) {
-        if (typeof current.userData.pieceId === 'string')
-          return current.userData.pieceId
-        current = current.parent
+  return (
+    <PieceDrag
+      rootRef={blocksRef}
+      controlsRef={controlsRef}
+      resolve={(object) =>
+        typeof object.userData.pieceId === 'string'
+          ? { id: object.userData.pieceId, draggable: true }
+          : null
       }
-      return null
-    }
-
-    const ndc = (event: PointerEvent) => {
-      const rect = el.getBoundingClientRect()
-      pointer.set(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        -((event.clientY - rect.top) / rect.height) * 2 + 1,
-      )
-    }
-
-    const pieceUnder = (event: PointerEvent): string | null => {
-      const root = blocksRef.current
-      if (!root) return null
-      ndc(event)
-      camera.updateMatrixWorld()
-      raycaster.setFromCamera(pointer, camera)
-      const hits = raycaster.intersectObject(root, true)
-      for (const item of hits) {
-        const id = pieceIdFrom(item.object)
-        if (id) return id
-      }
-      return null
-    }
-
-    const pointOnTable = (event: PointerEvent): Vector3 | null => {
-      ndc(event)
-      camera.updateMatrixWorld()
-      raycaster.setFromCamera(pointer, camera)
-      return raycaster.ray.intersectPlane(plane, hit) ? hit : null
-    }
-
-    const endDrag = (commit: boolean) => {
-      const active = drag
-      drag = null
-      setPreview(null)
-      setLiftedId(null)
-      if (controlsRef.current) controlsRef.current.enabled = true
-      if (commit && active?.moved)
-        onPlaceRef.current(active.id, active.rawX, active.rawZ)
-    }
-
-    const onDown = (event: PointerEvent) => {
-      pointers.add(event.pointerId)
-      if (pointers.size >= 2) {
-        drag = null
+      onStart={(id, point) => {
+        const piece = piecesRef.current.find((item) => item.id === id)
+        if (!piece) return
+        onSelectRef.current(id)
+        dragRef.current = {
+          id,
+          offset: cellAtWorld(point.x) - piece.x,
+          laneOffset: laneFromWorld(point.z) - piece.z,
+          rawX: piece.x,
+          rawZ: piece.z,
+        }
+      }}
+      onMove={(id, point) => {
+        const drag = dragRef.current
+        if (!drag || drag.id !== id) return
+        drag.rawX = cellAtWorld(point.x) - drag.offset
+        drag.rawZ = laneFromWorld(point.z) - drag.laneOffset
+        setLiftedId(id)
+        setPreview(dragPreview(piecesRef.current, id, drag.rawX, drag.rawZ))
+      }}
+      onEnd={(id, _point, moved) => {
+        const drag = dragRef.current
+        dragRef.current = null
         setPreview(null)
         setLiftedId(null)
-        if (controlsRef.current) controlsRef.current.enabled = true
-        return
-      }
-      if (event.pointerType === 'mouse' && event.button !== 0) return
-      const id = pieceUnder(event)
-      if (!id) return
-      const piece = piecesRef.current.find((item) => item.id === id)
-      const point = pointOnTable(event)
-      if (!piece || !point) return
-      if (event.pointerType !== 'touch') {
-        event.stopPropagation()
-        if (controlsRef.current) controlsRef.current.enabled = false
-      }
-      onSelectRef.current(id)
-      drag = {
-        id,
-        pointerId: event.pointerId,
-        sx: event.clientX,
-        sy: event.clientY,
-        moved: false,
-        offset: cellAtWorld(point.x) - piece.x,
-        laneOffset: laneFromWorld(point.z) - piece.z,
-        rawX: piece.x,
-        rawZ: piece.z,
-      }
-    }
-
-    const onMove = (event: PointerEvent) => {
-      if (!drag || event.pointerId !== drag.pointerId) return
-      if (Math.hypot(event.clientX - drag.sx, event.clientY - drag.sy) > 8)
-        drag.moved = true
-      if (!drag.moved) return
-      const point = pointOnTable(event)
-      if (!point) return
-      drag.rawX = cellAtWorld(point.x) - drag.offset
-      drag.rawZ = laneFromWorld(point.z) - drag.laneOffset
-      setLiftedId(drag.id)
-      setPreview(dragPreview(piecesRef.current, drag.id, drag.rawX, drag.rawZ))
-    }
-
-    const onUp = (event: PointerEvent) => {
-      pointers.delete(event.pointerId)
-      if (drag && event.pointerId === drag.pointerId) endDrag(true)
-    }
-
-    const onCancel = (event: PointerEvent) => {
-      pointers.delete(event.pointerId)
-      if (drag && event.pointerId === drag.pointerId) endDrag(false)
-    }
-
-    const stopTouch = (event: TouchEvent) => {
-      event.preventDefault()
-    }
-    const stopGesture = (event: Event) => {
-      event.preventDefault()
-    }
-
-    el.addEventListener('pointerdown', onDown, true)
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onCancel)
-    el.addEventListener('touchmove', stopTouch, { passive: false })
-    el.addEventListener('gesturestart', stopGesture)
-    el.addEventListener('gesturechange', stopGesture)
-    el.addEventListener('contextmenu', stopGesture)
-    return () => {
-      el.removeEventListener('pointerdown', onDown, true)
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onCancel)
-      el.removeEventListener('touchmove', stopTouch)
-      el.removeEventListener('gesturestart', stopGesture)
-      el.removeEventListener('gesturechange', stopGesture)
-      el.removeEventListener('contextmenu', stopGesture)
-    }
-  }, [blocksRef, camera, controlsRef, gl, setLiftedId, setPreview])
-
-  return null
+        if (moved && drag && drag.id === id)
+          onPlaceRef.current(id, drag.rawX, drag.rawZ)
+      }}
+      onCancel={() => {
+        dragRef.current = null
+        setPreview(null)
+        setLiftedId(null)
+      }}
+    />
+  )
 }
 
 function Scene({
@@ -512,14 +419,9 @@ function Scene({
         minAzimuthAngle={-1.05}
         maxAzimuthAngle={1.05}
         target={[0, 0.2, 0]}
-        touches={{
-          // One finger is not a camera gesture. The one-finger switch only
-          // handles rotate and pan, so this value makes a single finger do nothing.
-          ONE: TOUCH.DOLLY_ROTATE,
-          TWO: TOUCH.DOLLY_ROTATE,
-        }}
+        touches={orbitTouches}
       />
-      <Gestures
+      <BlockDrag
         pieces={pieces}
         blocksRef={blocksRef}
         controlsRef={controlsRef}
@@ -546,22 +448,9 @@ export function FractionLab3D({
   onPlace: (id: string, x: number, z: number) => void
 }) {
   return (
-    <Canvas
-      className="h-full w-full touch-none"
-      dpr={[1, pixelRatioCap(readDeviceMemory())]}
+    <StageCanvas
+      clearColor="#efe8ff"
       camera={{ position: [0.35, 3.7, 5.7], fov: 40, near: 0.1, far: 40 }}
-      gl={{
-        antialias: true,
-        alpha: false,
-        stencil: false,
-        powerPreference: 'default',
-      }}
-      onCreated={({ gl }) => {
-        gl.setClearColor('#efe8ff')
-        gl.domElement.style.touchAction = 'none'
-        gl.domElement.setAttribute('aria-hidden', 'true')
-        gl.domElement.tabIndex = -1
-      }}
     >
       <Scene
         pieces={pieces}
@@ -570,6 +459,6 @@ export function FractionLab3D({
         onSelect={onSelect}
         onPlace={onPlace}
       />
-    </Canvas>
+    </StageCanvas>
   )
 }

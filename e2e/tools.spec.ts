@@ -10,18 +10,39 @@ async function expectNoPageOverflow(page: Page) {
 
 test.describe('tools', () => {
   test('counter mat adds a zero pair', async ({ page }) => {
+    test.setTimeout(90_000)
     await page.goto('/#/tools/counters')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Two-Color Counter Mat' }),
     ).toBeVisible()
-    await page.getByRole('button', { name: 'Add a yellow +1' }).click()
-    await page.getByRole('button', { name: 'Add a red \u22121' }).click()
-    await expect(page.getByText('(+1) + (\u22121) = 0')).toBeVisible()
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Add a yellow +' }).click()
+    await page.getByRole('button', { name: 'Add a red \u2212' }).click()
+    await expect(page.getByText('1 + (\u22121) = 0')).toBeVisible()
+    await expect(page.getByText('Yellow = positive (+)')).toBeVisible()
+    await page.getByRole('button', { name: 'Add a zero pair' }).click()
+    await expect(page.getByRole('status')).toContainText(/zero pair/i)
+
+    await page.getByRole('button', { name: 'Simple view' }).click()
+    await page.getByRole('button', { name: 'Add a yellow +' }).click()
+    await page.getByRole('button', { name: 'Add a red \u2212' }).click()
     await expect(page.getByText(/1 zero pair cancels out/i)).toBeVisible()
   })
 
   test('number line jumps and moves by keyboard', async ({ page }) => {
+    test.setTimeout(90_000)
     await page.goto('/#/tools/number-line')
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Jump left by 1' }).click()
+    await expect(
+      page.getByText('0 \u2212 1 = \u22121', { exact: true }),
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Jump right by 1' }).click()
+    await expect(
+      page.getByText('0 \u2212 1 + 1 = 0', { exact: true }),
+    ).toBeVisible()
+
+    await page.getByRole('button', { name: 'Simple view' }).click()
     await page.getByRole('radio', { name: 'zero' }).focus()
     await page.keyboard.press('ArrowLeft')
     await expect(
@@ -76,9 +97,7 @@ test.describe('tools', () => {
       '/#/tools/fraction-bars',
     ]) {
       await page.goto(path)
-      if (path.includes('fraction-bars')) {
-        await expect(page.getByRole('status')).toBeVisible({ timeout: 60_000 })
-      }
+      await expect(page.locator('canvas')).toBeVisible({ timeout: 60_000 })
       await expectNoPageOverflow(page)
     }
   })

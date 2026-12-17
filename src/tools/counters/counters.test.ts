@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   MAX_COUNTERS,
+  counterCount,
   counterEquation,
   countersInitialState,
   countersReducer,
@@ -10,6 +11,9 @@ import {
 describe('counters reducer', () => {
   it('starts empty at zero', () => {
     expect(describeCounters(countersInitialState)).toMatch(/value is zero/i)
+    expect(counterCount(countersInitialState)).toBe(
+      'The mat is empty. The value is 0.',
+    )
     expect(counterEquation(countersInitialState)).toBe('0')
   })
 
@@ -18,10 +22,11 @@ describe('counters reducer', () => {
     state = countersReducer(state, { type: 'add', color: 'positive' })
     state = countersReducer(state, { type: 'add', color: 'positive' })
     state = countersReducer(state, { type: 'add', color: 'negative' })
-    expect(counterEquation(state)).toBe('(+2) + (\u22121) = +1')
-    expect(describeCounters(state)).toBe(
-      '2 positive counters and 1 negative counter. 1 zero pair cancels out. The value is positive 1.',
+    expect(counterEquation(state)).toBe('2 + (\u22121) = 1')
+    expect(counterCount(state)).toBe(
+      '2 yellow, 1 red. 1 zero pair cancels out. 1 yellow left, so the value is 1.',
     )
+    expect(describeCounters(state)).toBe(counterCount(state))
     expect(countersInitialState.pieces).toEqual([])
   })
 

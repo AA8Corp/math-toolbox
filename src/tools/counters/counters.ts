@@ -47,42 +47,70 @@ export function counterSummary(state: CountersState): CounterSummary {
   }
 }
 
-function formatValue(value: number): string {
-  if (value > 0) return `+${value}`
+function plainResult(value: number): string {
   if (value < 0) return `\u2212${Math.abs(value)}`
-  return '0'
+  return String(value)
 }
 
+/** Smaller line under the count. Positive numbers have no leading plus. */
 export function counterEquation(state: CountersState): string {
   const summary = counterSummary(state)
-  if (summary.positives.length === 0 && summary.negatives.length === 0) {
-    return '0'
+  const yellow = summary.positives.length
+  const red = summary.negatives.length
+  if (yellow === 0 && red === 0) return '0'
+  if (red === 0) return String(yellow)
+  if (yellow === 0) return `\u2212${red}`
+  return `${yellow} + (\u2212${red}) = ${plainResult(summary.value)}`
+}
+
+/** The words a student reads first. */
+export function counterCount(state: CountersState): string {
+  const summary = counterSummary(state)
+  const yellow = summary.positives.length
+  const red = summary.negatives.length
+  const full =
+    state.pieces.length >= MAX_COUNTERS
+      ? ` The mat is full at ${MAX_COUNTERS} chips.`
+      : ''
+  if (yellow === 0 && red === 0) {
+    return `The mat is empty. The value is 0.${full}`
   }
-  return `(+${summary.positives.length}) + (\u2212${summary.negatives.length}) = ${formatValue(summary.value)}`
+  const colors =
+    yellow > 0 && red > 0
+      ? `${yellow} yellow, ${red} red.`
+      : yellow > 0
+        ? `${yellow} yellow.`
+        : `${red} red.`
+  const pairs =
+    summary.zeroPairs === 0
+      ? ''
+      : summary.zeroPairs === 1
+        ? ' 1 zero pair cancels out.'
+        : ` ${summary.zeroPairs} zero pairs cancel out.`
+  let ending: string
+  if (yellow > 0 && red > 0) {
+    if (summary.value > 0) {
+      ending = ` ${summary.value} yellow left, so the value is ${summary.value}.`
+    } else if (summary.value < 0) {
+      const left = Math.abs(summary.value)
+      ending = ` ${left} red left, so the value is \u2212${left}.`
+    } else {
+      ending = ' Nothing left, so the value is 0.'
+    }
+  } else if (summary.value < 0) {
+    ending = ` The value is \u2212${Math.abs(summary.value)}.`
+  } else {
+    ending = ` The value is ${summary.value}.`
+  }
+  return `${colors}${pairs}${ending}${full}`
 }
 
 export function describeCounters(state: CountersState): string {
   const summary = counterSummary(state)
-  const positive = summary.positives.length
-  const negative = summary.negatives.length
-  if (positive === 0 && negative === 0) {
-    return 'The mat is empty. The value is zero. Add a yellow counter for positive 1, or a red counter for negative 1.'
+  if (summary.positives.length === 0 && summary.negatives.length === 0) {
+    return `The mat is empty. The value is ${spokenInteger(0)}. Add a yellow chip for positive, or a red chip for negative.`
   }
-  const positiveLabel =
-    positive === 1 ? '1 positive counter' : `${positive} positive counters`
-  const negativeLabel =
-    negative === 1 ? '1 negative counter' : `${negative} negative counters`
-  const pairs =
-    summary.zeroPairs === 0
-      ? 'There are no zero pairs.'
-      : summary.zeroPairs === 1
-        ? '1 zero pair cancels out.'
-        : `${summary.zeroPairs} zero pairs cancel out.`
-  const full =
-    state.pieces.length >= MAX_COUNTERS
-      ? ` The mat is full at ${MAX_COUNTERS} counters.`
-      : ''
-  return `${positiveLabel} and ${negativeLabel}. ${pairs} The value is ${spokenInteger(summary.value)}.${full}`
+  return counterCount(state)
 }
 
 function isColor(value: unknown): value is CounterColor {
